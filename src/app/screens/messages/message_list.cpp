@@ -1,4 +1,5 @@
 #include "app/screens/messages/message_list.h"
+#include "app/screens/messages/click_selection.h"
 #include "app/screens/messages/media_viewer.h"
 #include "app/screens/messages/text_scaled.h"
 
@@ -1387,8 +1388,8 @@ void MessageList::rowHovered(MessageRow *row, bool on) {
 bool MessageList::onEvent(ui::Event &e) {
     switch (e.type) {
     // Text selection: a press on message text starts a drag (a
-    // press anywhere else here clears it); two clicks take a word, three a
-    // line; Ctrl/Cmd+C copies it, Escape drops it.
+    // press anywhere else here clears it); two clicks take a line, three the
+    // message; Ctrl/Cmd+C copies it, Escape drops it.
     case ui::EventType::PointerDown: {
         if (e.button != plat::Button::Left)
             return false;
@@ -1399,13 +1400,11 @@ bool MessageList::onEvent(ui::Event &e) {
             auto           *row  = i >= 0 ? static_cast<MessageRow *>(_list->viewFor(i)) : nullptr;
             SelectableText *l    = row ? labelAt(*row, e.windowPos.y, &base) : nullptr;
             if (l) {
-                uint32_t a = 0, b = 0;
-                if (e.clicks == 2)
-                    l->wordAt(tp.offset - base, &a, &b);
-                else
-                    l->lineAt(l->textView().mapFromWindow(e.windowPos), &a, &b);
+                const auto range = messageClickRange(
+                    *l, l->textView().mapFromWindow(e.windowPos), base, e.clicks
+                );
                 _selDragging = false;
-                select({tp.ts, base + a}, {tp.ts, base + b});
+                select({tp.ts, range.from}, {tp.ts, range.to});
                 return true;
             }
         }
@@ -2186,7 +2185,7 @@ void MessageList::scrollToMessage(Ts ts, bool animated, bool flash) {
 
 // ── Selection ───────────────────────────────────────────────────────────────
 // Text selection over the message bodies: a drag from one message's
-// text to another's, a double click on a word, a triple click on a line.
+// text to another's, a double click on a line, a triple click on a message.
 // Positions are (message, offset into its selectableTexts joined by '\n'), so
 // a selection outlives the rows that show it.
 

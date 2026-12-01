@@ -22,3 +22,6 @@ endif()
 # The fork's: gaps and text rows' heights follow the text size.
 target_sources(msga_app_tests PRIVATE test_text_scaled.cpp)
 msga_add_test(messages_text_scaled COMMAND msga_app_tests test_text_scaled LABELS messages)
+# The fork's line / whole-message multi-click selection.
+target_sources(msga_app_tests PRIVATE test_click_selection.cpp)
+msga_add_test(messages_click_selection COMMAND msga_app_tests test_click_selection LABELS messages)

@@ -30,8 +30,8 @@
 //    bottom right deletes them all at once (no dialog) or cancels, as do
 //    Escape and opening another conversation;
 //  - a typing line under the list ("Mira is typing…");
-//  - text selection across messages (drag; double click a word, triple
-//    click a line), copied with Ctrl/Cmd+C, cleared by Escape or a click;
+//  - text selection across messages (drag; double click a line, triple
+//    click a message), copied with Ctrl/Cmd+C, cleared by Escape or a click;
 //  - opening a conversation lands on its first unread message (a third down
 //    the viewport), or where it was left when it was shown before;
 //  - Settings → Threads "Inline": a reply bar expands the thread under it;
