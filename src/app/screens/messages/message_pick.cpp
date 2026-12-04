@@ -1,4 +1,5 @@
 #include "app/screens/messages/message_list.h"
+#include "app/screens/messages/empty_picking.h"
 
 #include "app/screens/common/message_rules.h"
 #include "base/i18n.h"
@@ -98,6 +99,8 @@ void MessageList::startPicking(Ts ts) {
     _picked.clear();
     _pickAnchor = 0;
     pickClicked(ts, false);
+    if (!_picking) // the initial message could not be picked
+        return;
     _pickBar->setVisible(true);
     if (window()) // Escape reaches the list
         window()->setFocus(_list);
@@ -154,6 +157,8 @@ void MessageList::deletePicked() {
 
 void MessageList::updatePickBar() {
     std::erase_if(_picked, [&](Ts t) { return itemIndex(t) < 0; });
+    if (finishEmptyPicking(*this))
+        return;
     _pickCount->setText(
         _picked.empty() ? std::string(tr("Select messages to delete"))
         : _picked.size() >= kMaxPicked

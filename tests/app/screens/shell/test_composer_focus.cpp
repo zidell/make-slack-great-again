@@ -7,6 +7,7 @@
 #ifdef MSGA_HAVE_MESSAGES
 #include "app/screens/messages/image_cache.h"
 #include "app/screens/messages/message_list.h"
+#include "app/screens/common/message_rules.h"
 #include "app/screens/messages/thread_panel.h"
 #endif
 #include <memory>
@@ -73,6 +74,13 @@ screens::MessageList *messages(ui::View &v) {
             return m;
     return nullptr;
 }
+model::Ts pickableTs(Harness &h, screens::MessageList &list) {
+    for (const auto &m : h.store.conversation(h.sh->current()).messages)
+        if (!screens::isSystem(m) && list.canDelete(m))
+            return m.ts;
+    return 0;
+}
+
 #endif
 } // namespace
 
@@ -144,7 +152,8 @@ TEST("composer focus: selections and bulk picking keep their commands until fini
 #ifdef MSGA_HAVE_MESSAGES
     auto *m = messages(h.win->root());
     REQUIRE(m);
-    const auto ts = h.store.conversation(h.sh->current()).messages.back().ts;
+    const auto ts = pickableTs(h, *m);
+    REQUIRE(ts);
     m->select({ts, 0}, {ts, 2});
     h.win->setFocus(&m->list());
     settle(h);
@@ -239,4 +248,34 @@ TEST("composer focus: a mouse click ends Tab navigation even on the same button"
                    .button = plat::Button::Left});
     CHECK(clicked);
     CHECK(h.win->focusView() == &h.sh->composer().edit());
+}
+
+TEST("composer focus: the last multi-selection releases the channel and thread editors") {
+    Harness h;
+#ifdef MSGA_HAVE_MESSAGES
+    auto *m = messages(h.win->root());
+    REQUIRE(m);
+    const auto ts = pickableTs(h, *m);
+    REQUIRE(ts);
+    m->startPicking(ts);
+    REQUIRE(m->picking());
+    m->pickClicked(ts, false);
+    settle(h);
+    CHECK_FALSE(m->picking());
+    CHECK(h.win->focusView() == &h.sh->composer().edit());
+    h.sh->openThread(h.sh->current(), ts);
+    pump();
+    auto *panel = static_cast<screens::ThreadPanel *>(h.sh->threadPanel());
+    REQUIRE(panel);
+    const auto deadline = base::monotonicMs() + 2000;
+    while (panel->list().items().empty() && base::monotonicMs() < deadline)
+        app().pump(5);
+    REQUIRE(!panel->list().items().empty());
+    panel->list().startPicking(ts);
+    REQUIRE(panel->list().picking());
+    panel->list().pickClicked(ts, false);
+    settle(h);
+    CHECK_FALSE(panel->list().picking());
+    CHECK(h.win->focusView() == &h.sh->threadComposer()->edit());
+#endif
 }

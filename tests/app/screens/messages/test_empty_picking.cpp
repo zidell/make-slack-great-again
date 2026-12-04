@@ -1,0 +1,115 @@
+#include "app/fake/fake_backend.h"
+#include "app/screens/messages/message_list.h"
+#include "app/screens/messages/rows.h"
+#include "base/time.h"
+#include "ui/harness.h"
+using namespace screens;
+namespace {
+struct Fixture {
+    model::Store store;
+    fake::FakeBackend backend{store, uitest::app().platform()};
+    ImageCache images{uitest::app().platform()};
+    Context ctx{uitest::app(), store, backend, images};
+    uitest::Win win{400, 600};
+    MessageList *list = win.root().add<MessageList>(ctx);
+    model::Ts ts = (base::nowSecs() - 3600) * 1000000;
+    model::ConvRef conv;
+
+    Fixture() {
+        model::User user;
+        user.id = "U1";
+        user.displayName = "Tester";
+        store.me = store.addUser(user);
+        model::Conversation c;
+        c.id = "C1";
+        c.name = "empty-picking";
+        c.hasMoreBefore = false;
+        conv = store.addConversation(std::move(c));
+    }
+    void show(model::Message m) {
+        m.ts = ts;
+        m.user = store.me;
+        model::Message next;
+        next.ts = ts + 60000000;
+        next.user = store.me;
+        next.text = "Neighbour must stay unselected";
+        std::vector<model::Message> messages;
+        messages.push_back(std::move(m));
+        messages.push_back(std::move(next));
+        store.addPage(conv, std::move(messages));
+        list->showConversation(conv);
+        win.frame(8);
+    }
+    MessageRow *row() {
+        const auto &items = list->items();
+        for (size_t i = 0; i < items.size(); ++i)
+            if (items[i].ts == ts && items[i].kind == MessageList::ItemKind::Message)
+                return static_cast<MessageRow *>(list->list().viewFor(int(i)));
+        return nullptr;
+    }
+};
+}
+
+TEST("empty picking: the last deselection exits and the next selection starts fresh") {
+    Fixture f;
+    model::Message m;
+    m.text = "Pick this message";
+    f.show(std::move(m));
+    f.list->startPicking(f.ts);
+    REQUIRE(f.list->picking());
+    auto *row = f.row();
+    REQUIRE(row);
+    const auto p = row->mapToWindow({row->width() / 2, row->height() / 2});
+    f.win.click(p.x, p.y);
+    CHECK_FALSE(f.list->picking());
+    CHECK(f.list->pickedMessages().empty());
+    // With the mode closed another ordinary click cannot start picking.
+    f.list->pickClicked(f.ts + 60000000, true);
+    CHECK_FALSE(f.list->picking());
+    f.list->startPicking(f.ts + 60000000);
+    CHECK(f.list->picking());
+    CHECK(f.list->pickedMessages() == std::vector<model::Ts>{f.ts + 60000000});
+}
+
+TEST("empty picking: removing some picks keeps the mode; removing all ends it") {
+    Fixture f;
+    model::Message m;
+    m.text = "First";
+    f.show(std::move(m));
+    f.list->startPicking(f.ts);
+    f.list->pickClicked(f.ts + 60000000, false);
+    REQUIRE(f.list->pickedMessages().size() == 2);
+    f.list->pickClicked(f.ts, false);
+    CHECK(f.list->picking());
+    CHECK(f.list->pickedMessages().size() == 1);
+    f.list->pickClicked(f.ts + 60000000, false);
+    CHECK_FALSE(f.list->picking());
+}
+
+TEST("empty picking: external deletion prunes picks and ends the last selection") {
+    Fixture f;
+    model::Message m;
+    m.text = "First";
+    f.show(std::move(m));
+    f.list->startPicking(f.ts);
+    f.list->pickClicked(f.ts + 60000000, false);
+    f.store.removeMessage(f.conv, f.ts);
+    REQUIRE(f.list->picking());
+    CHECK(f.list->pickedMessages() == std::vector<model::Ts>{f.ts + 60000000});
+    f.store.removeMessage(f.conv, f.ts + 60000000);
+    CHECK_FALSE(f.list->picking());
+    CHECK(f.list->pickedMessages().empty());
+}
+
+TEST("empty picking: an unpickable initial message does not open an empty mode") {
+    Fixture f;
+    model::Message m;
+    m.text = "Pending message";
+    m.pending = true;
+    f.show(std::move(m));
+    auto *before = f.win.w->focusView();
+    f.list->startPicking(f.ts);
+    CHECK_FALSE(f.list->picking());
+    CHECK(f.list->pickedMessages().empty());
+    CHECK(f.win.w->focusView() == before);
+}

@@ -25,3 +25,6 @@ msga_add_test(messages_text_scaled COMMAND msga_app_tests test_text_scaled LABEL
 # The fork's line / whole-message multi-click selection.
 target_sources(msga_app_tests PRIVATE test_click_selection.cpp)
 msga_add_test(messages_click_selection COMMAND msga_app_tests test_click_selection LABELS messages)
+
+target_sources(msga_app_tests PRIVATE test_empty_picking.cpp)
+msga_add_test(messages_empty_picking COMMAND msga_app_tests test_empty_picking LABELS messages)
