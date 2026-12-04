@@ -27,6 +27,7 @@ add_library(msga_screens_shell STATIC
     quick_switcher.cpp
     shortcuts.cpp
     shell.cpp
+    shell_focus.cpp
     shell_agents.cpp
     shell_links.cpp
     shell_notify.cpp

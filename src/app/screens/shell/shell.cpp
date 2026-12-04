@@ -980,6 +980,7 @@ Shell::Shell(screens::Context &ctx, Window &win, Settings &settings, std::string
                 onSwitchWorkspace)
                 onSwitchWorkspace(keys[i]);
         });
+    win.settleFocus = [this] { restoreComposerFocus(); };
     win.keyFilter = [this](const Event &e) {
         noteActivity();
         return removeIdleSession(e) || sidebarStep(e);
@@ -1159,6 +1160,7 @@ Shell::~Shell() {
     // The views die with us, not later with the window: the composers stash
     // their drafts into _drafts from their destructors.
     _win.closeAllPopups();
+    _win.settleFocus = nullptr;
     _win.keyFilter = nullptr;
     _win.root().clearChildren();
     _ctx.store.unobserve(_observer);

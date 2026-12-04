@@ -473,6 +473,10 @@ public:
     // return true to consume it.
     std::function<bool(const plat::Event &)> inputFilter;
 
+    // App policy after an event has settled, outside pointer drags. This
+    // runs before the next native key/IME event, without synthesising input.
+    std::function<void()> settleFocus;
+
     // ── Popups ──────────────────────────────────────────────────────────────
     // Shows p in the overlay layer, positioned by its anchor (Popup::setAnchor).
     Popup       *showPopup(std::unique_ptr<Popup> p);

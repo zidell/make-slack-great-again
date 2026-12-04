@@ -375,6 +375,7 @@ private:
     OverviewPage *pageView(Page p) const; // null: not built
     void          leavePage(Page p);
     void          leavePages();               // whichever overview page is open
+    void          restoreComposerFocus(); // the idle conversation owns keyboard input
     void          setupComposer(Composer &c); // the avatars, GIF key and tips every composer gets
     void          leaveTeammate();
     void          refreshTeammates();

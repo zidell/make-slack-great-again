@@ -25,3 +25,7 @@ msga_add_test(identity_tests COMMAND msga_app_tests test_identity
 # The fork's: Ctrl +/- re-measures the sidebar rows and conversation tabs.
 target_sources(msga_app_tests PRIVATE test_text_size.cpp)
 msga_add_test(text_size_tests COMMAND msga_app_tests test_text_size TZ HOME ${_home} LABELS shell)
+
+# Fork: the idle conversation keeps its composer ready for native IME input.
+target_sources(msga_app_tests PRIVATE test_composer_focus.cpp)
+msga_add_test(composer_focus_tests COMMAND msga_app_tests test_composer_focus TZ HOME ${_home} LABELS shell)

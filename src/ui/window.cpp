@@ -520,6 +520,10 @@ void Window::pointerMove(PointF pos, const plat::Event &pe) {
 }
 
 void Window::pointerDown(const plat::Event &pe) {
+    // A click ends keyboard navigation even when it hits the already
+    // focused view (setFocus would otherwise leave its Tab focus ring set).
+    if (std::exchange(_focusVisible, false) && _focus)
+        _focus->update();
     _pointer    = {float(pe.pos.x), float(pe.pos.y)};
     _buttonHeld = true;
     for (View *v : std::vector<View *>(_ticking))
@@ -862,6 +866,10 @@ void Window::handle(const plat::Event &e) {
         if (onEvent)
             onEvent(e);
         break;
+    }
+    if (_depth == 1 && !_buttonHeld && settleFocus) {
+        auto settle = settleFocus;
+        settle();
     }
     --_depth;
     flushGraveyard();
