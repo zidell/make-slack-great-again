@@ -35,7 +35,7 @@ if ! command -v apt-get &>/dev/null; then
     die "This script requires apt (Debian/Ubuntu)." \
         "Elsewhere install the equivalents of: a C++20 compiler (clang + lld preferred), cmake," \
         "ninja, pkg-config, python3, and the development packages of freetype2, harfbuzz," \
-        "xkbcommon(-x11), wayland-client/-cursor + wayland-protocols + wayland-scanner, dbus-1" \
+        "xkbcommon(-x11), wayland-client/-cursor + wayland-protocols + wayland-scanner, dbus-1, atk and atk-bridge-2.0" \
         "and xcb with its xkb, shm, randr, cursor, xfixes, xinput and xtest extensions."
 fi
 
@@ -64,6 +64,8 @@ APT_PACKAGES=(
     libxcb-xtest0-dev    # test builds only: input injection
     libsqlite3-dev       # read the regular browser cookie store, including live WAL snapshots
     libdbus-1-dev        # tray, notifications, portals
+    libatk1.0-dev        # retained UI accessibility roles and actions
+    libatk-bridge2.0-dev # standard AT-SPI bridge for desktop assistive tools
 )
 if [[ $RELEASE -eq 1 ]]; then
     APT_PACKAGES+=(

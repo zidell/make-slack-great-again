@@ -1,4 +1,5 @@
 #include "ui/view.h"
+#include "ui/accessibility.h"
 
 #include <algorithm>
 #include <cmath>
@@ -43,6 +44,7 @@ View::~View() {
     unwatchHide();
     if (_window)
         _window->forget(this);
+    accessibility::destroyed(this);
 }
 
 void View::unwatchHide() {
@@ -60,6 +62,7 @@ View *View::adopt(std::unique_ptr<View> v, int index) {
     else
         _children.insert(_children.begin() + index, std::move(v));
     raw->setWindow(_window);
+    accessibility::changed(this, raw, index < 0 ? int(_children.size()-1) : index, true);
     invalidateLayout();
     return raw;
 }
@@ -70,6 +73,7 @@ std::unique_ptr<View> View::remove(View *child) {
             continue;
         if (_window && child->visible())
             _window->damage(child->damageRect());
+        accessibility::changed(this, child, int(it-_children.begin()), false);
         std::unique_ptr<View> out = std::move(*it);
         _children.erase(it);
         out->setWindow(nullptr);
@@ -84,6 +88,8 @@ void View::clearChildren() {
     if (_children.empty())
         return;
     update();
+    for (size_t i = 0; i < _children.size(); ++i)
+        accessibility::changed(this, _children[i].get(), int(i), false);
     _children.clear();
     invalidateLayout();
 }

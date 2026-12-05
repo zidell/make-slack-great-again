@@ -15,8 +15,9 @@ add_executable(ui_tests
 set(ui_test_names layout visibility label hit hover focus shortcut popup menu scroll vlist textedit
     html damage theme controls image)
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
-    target_sources(ui_tests PRIVATE test_filebrowser.cpp)
-    list(APPEND ui_test_names filebrowser)
+    target_sources(ui_tests PRIVATE test_filebrowser.cpp test_accessibility.cpp)
+    target_link_libraries(ui_tests PRIVATE PkgConfig::MSGA_ATK)
+    list(APPEND ui_test_names filebrowser accessibility)
 endif()
 target_link_libraries(ui_tests PRIVATE msga_ui msga_test)
 foreach(t ${ui_test_names})

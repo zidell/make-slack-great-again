@@ -116,6 +116,8 @@ private:
 // Sidebar rows and list items are Clickables with Label/Badge/Image children.
 class Clickable : public View {
 public:
+    bool accessibleClickable() const override { return true; }
+    void accessibleClick() override { activate(); }
     struct Look {
         C     bg = C::None, hover = C::Hover, pressed = C::Pressed, checked = C::None;
         float radius = 0;

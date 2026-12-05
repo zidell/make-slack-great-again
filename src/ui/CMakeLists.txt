@@ -18,7 +18,10 @@ add_library(msga_ui STATIC
 # The in-app file chooser is Linux-only: Windows and macOS always have the
 # OS dialog.
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
-    target_sources(msga_ui PRIVATE filebrowser.cpp)
+    find_package(PkgConfig REQUIRED)
+    pkg_check_modules(MSGA_ATK REQUIRED IMPORTED_TARGET GLOBAL atk atk-bridge-2.0)
+    target_sources(msga_ui PRIVATE filebrowser.cpp accessibility_linux.cpp)
+    target_link_libraries(msga_ui PRIVATE PkgConfig::MSGA_ATK)
 endif()
 target_include_directories(msga_ui PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/..)
 target_link_libraries(msga_ui PUBLIC msga_text msga_gfx msga_base plat msga_flags)

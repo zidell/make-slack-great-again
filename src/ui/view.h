@@ -189,8 +189,8 @@ struct Event {
     const plat::Event *raw        = nullptr;
 };
 
-// Accessibility role, kept on every view so a later AT-SPI/UIA/NSAccessibility
-// bridge can walk the tree (name comes from View::accessibleName()).
+// Native accessibility role; adapters walk the retained tree and obtain names
+// and actions through View, without maintaining a separate widget hierarchy.
 enum class Role : uint8_t {
     None,
     Group,
@@ -316,6 +316,11 @@ public:
     Role                role() const { return _role; }
     void                setRole(Role r) { _role = r; }
     virtual std::string accessibleName() const { return {}; }
+    virtual bool accessibleClickable() const { return false; }
+    virtual void accessibleClick() {}
+    virtual bool accessibleScrollable() const { return false; }
+    virtual RectF accessibleScrollbar() const { return {}; }
+    virtual void accessibleScroll(float pages) { (void)pages; }
     // Tooltip text shown after the pointer rests on this view; empty = none.
     virtual std::string tooltip() const { return {}; }
     // What the tooltip points at, in window coordinates (default: the view).
@@ -448,6 +453,7 @@ public:
     // The root is a Stack filling the window (background C::WindowBg): add one
     // screen view to it and it fills the window.
     View         &root() { return *_root; }
+    View         &accessibilityOverlay() { return *_overlay; }
 
     // ── Focus ───────────────────────────────────────────────────────────────
     View *focusView() const { return _focus; }

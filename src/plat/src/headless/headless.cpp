@@ -35,6 +35,7 @@ public:
         requestFrame();
     }
     void   hide() override { visible = false; }
+    bool   isVisible() const override { return visible; }
     void   minimize() override;
     void   setMaximized(bool on) override;
     void   setFullscreen(bool on) override;

@@ -117,6 +117,7 @@ public:
     void                 setMinSize(Size logical) override;
     void                 show() override;
     void                 hide() override;
+    bool                 isVisible() const override { return _mapped; }
     void                 minimize() override;
     void                 setMaximized(bool on) override;
     void                 setFullscreen(bool on) override;

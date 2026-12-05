@@ -73,8 +73,8 @@
 //   filebrowser.h  FileBrowser (in-app file chooser where the OS has none; Linux only)
 //
 // ── Accessibility ───────────────────────────────────────────────────────────
-// Not bridged yet. Every view carries role() and accessibleName() so an
-// AT-SPI/UIA/NSAccessibility bridge can walk the tree later.
+// Linux exports the retained tree through ATK/AT-SPI (accessibility_linux.cpp).
+// UIA/NSAccessibility adapters for the other platforms are not implemented yet.
 #pragma once
 
 #include "ui/controls.h"

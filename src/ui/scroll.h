@@ -27,6 +27,9 @@ namespace ui {
 class ScrollArea : public View {
 public:
     ScrollArea();
+    bool accessibleScrollable() const override { return canScroll(); }
+    RectF accessibleScrollbar() const override { return canScroll() ? barZone() : RectF{}; }
+    void accessibleScroll(float pages) override { scrollBy(pages * height()); }
 
     float         scrollOffset() const { return offset(); } // content px above the viewport
     virtual float contentExtent() const = 0; // total content height (may be estimated)

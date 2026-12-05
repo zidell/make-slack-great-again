@@ -453,6 +453,8 @@ public:
     virtual void   setMinSize(Size logical)        = 0;
     virtual void   show()                          = 0;
     virtual void   hide()                          = 0;
+    // Native mapping state, used by the Linux accessibility adapter.
+    virtual bool   isVisible() const { return true; }
     virtual void   minimize()                      = 0;
     virtual void   setMaximized(bool on)           = 0;
     virtual void   setFullscreen(bool on)          = 0;

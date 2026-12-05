@@ -76,7 +76,7 @@ The configure scripts install and check everything a build needs:
 ./scripts/configure-mac.sh      # for macOS (Xcode command line tools + Homebrew)
 ```
 
-- **Linux:** installs the compiler and build tools plus the development packages of FreeType, HarfBuzz, xkbcommon, Wayland, XCB and D-Bus. On other distributions, install the equivalents (the script lists them when apt isn't there). Add `--release` to also install what the release scripts use: Docker (checked, not installed), Xvfb and Wine.
+- **Linux:** installs the compiler and build tools plus the development packages of FreeType, HarfBuzz, xkbcommon, Wayland, XCB, D-Bus and ATK/AT-SPI. On other distributions, install the equivalents (the script lists them when apt isn't there). Add `--release` to also install what the release scripts use: Docker (checked, not installed), Xvfb and Wine.
 - **macOS:** only cmake, ninja and clang-format come from Homebrew. The app links nothing but the system frameworks, and msga's CMake builds FreeType and HarfBuzz itself.
 
 On Windows, run the PowerShell script from an **elevated** (Administrator) terminal. It uses winget to install Git and LLVM (for clang-format), and installs MSYS2 to `C:\msys64` (or `$env:MSYS2_ROOT`) with its mingw64 GCC, CMake, Ninja and Python:
@@ -137,3 +137,5 @@ For the source layout and the size rules, see [src/README.md](https://github.com
 ## License
 
 msga is free software under the [GNU General Public License v3.0 or later](https://github.com/punarinta/make-slack-great-again/blob/master/LICENSE). The third-party code it uses is listed in [THIRD_PARTY_LICENSES](https://github.com/punarinta/make-slack-great-again/blob/master/THIRD_PARTY_LICENSES).
+
+Linux accessibility: the retained UI exports controls, focus, clipped window coordinates and scrolling through the standard ATK/AT-SPI bridge. Dynamic screen and list rebuilds invalidate old accessibility objects. This supports desktop tools such as Gikey without app-name rules or per-screen patches.

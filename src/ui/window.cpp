@@ -3,6 +3,7 @@
 // owns the plat app and the theme.
 #include "base/str.h"
 #include "ui/view.h"
+#include "ui/accessibility.h"
 #include "ui/widgets.h"
 
 #include <algorithm>
@@ -123,9 +124,11 @@ Window::Window(const plat::WindowDesc &desc) {
         _verify = true;
 #endif
     resized();
+    accessibility::addWindow(this, desc.title.c_str());
 }
 
 Window::~Window() {
+    accessibility::removeWindow(this);
     _dying = true;
     if (_tooltipTimer)
         app()->cancelTimer(_tooltipTimer);
@@ -222,6 +225,7 @@ void Window::setFocus(View *v) {
         old->onEvent(e);
         old->update();
     }
+    accessibility::focusChanged(old, v);
     if (v && _focus == v) {
         v->_flags |= View::Focused;
         Event e{EventType::FocusIn};
@@ -1343,10 +1347,12 @@ std::unique_ptr<App> App::create(std::string *error) {
     s_instance = a.get();
     a->_plat->setEventHandler([p = a.get()](const plat::Event &e) { p->handle(e); });
     a->refreshTheme();
+    accessibility::start();
     return a;
 }
 
 App::~App() {
+    accessibility::stop();
     if (s_instance == this)
         s_instance = nullptr;
     // The app's views are gone by now (the windows close before their App).
