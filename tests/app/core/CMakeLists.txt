@@ -42,6 +42,13 @@ if(UNIX AND NOT APPLE)
     target_sources(msga_app_tests PRIVATE test_video.cpp)
     msga_add_test(video_tests COMMAND msga_app_tests test_video LABELS core)
 endif()
+# The fork's manual check of plat video on the real backend (opens a window;
+# not a ctest test): msga_video_try <silent clip>.
+add_executable(msga_video_try video_try.cpp)
+target_link_libraries(msga_video_try PRIVATE plat)
+if(MINGW) # runs from a plain desktop session, without MSYS2's DLLs on PATH
+    target_link_options(msga_video_try PRIVATE -static)
+endif()
 
 if(Python3_FOUND)
     # Every tr() string is in the .po files and the table is regenerated.

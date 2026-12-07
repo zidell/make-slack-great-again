@@ -102,12 +102,16 @@ public:
             SetWindowLongPtrW(
                 parent, GWL_STYLE, GetWindowLongPtrW(parent, GWL_STYLE) | WS_CLIPCHILDREN
             );
-            _child = CreateWindowExW(
-                0, kClass, L"", WS_CHILD | WS_CLIPSIBLINGS, 0, 0, 1, 1, parent, nullptr,
-                GetModuleHandleW(nullptr), nullptr
-            );
-            if (!_child)
+            _child = IsWindow(parent) ? CreateWindowExW(
+                                            0, kClass, L"", WS_CHILD | WS_CLIPSIBLINGS, 0, 0, 1,
+                                            1, parent, nullptr, GetModuleHandleW(nullptr), nullptr
+                                        )
+                                      : nullptr;
+            if (!_child) { // no real window (the headless test backend): nothing can show
+                _noWindow = true;
+                startIfReady();
                 return;
+            }
             SetWindowLongPtrW(_child, GWLP_USERDATA, LONG_PTR(this));
         }
         startIfReady(); // the player needs the window, not its place
@@ -227,9 +231,15 @@ private:
     }
 
     void startIfReady() {
-        if (_player || _path.empty() || !_child)
+        if (_player || _path.empty())
             return;
         const int gen = _generation.load();
+        if (_noWindow) {
+            post(gen, [this] { failed({Error::Unavailable, {}}); });
+            return;
+        }
+        if (!_child)
+            return;
         if (nullMedia()) {
             post(gen, [this] { failed({Error::Unavailable, {}}); });
             return;
@@ -286,6 +296,7 @@ private:
     LONG                  _ref = 1;
     std::atomic<int>      _generation{0};
     bool                  _loaded = false, _playing = false, _ended = false;
+    bool                  _noWindow = false; // setVideoRect was given no real window
     Size                  _size;
 };
 
