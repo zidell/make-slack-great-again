@@ -99,3 +99,32 @@ TEST("video window: a local clip loads, plays with its time shown, and closes") 
     (void)!std::system(("rm -rf '" + dir + "'").c_str());
 }
 #endif
+
+#if defined(_WIN32)
+// MFPlay needs a desktop: run by hand in the user's session with
+// $MSGA_TEST_VIDEO naming a short H.264/AAC clip (skipped otherwise).
+TEST("video window: a local clip plays in MFPlay to its end") {
+    const char *clip = std::getenv("MSGA_TEST_VIDEO");
+    if (!clip || !*clip)
+        return;
+    base::test::unsetEnv("PLAT_AUDIO_HELPERS"); // the real player, muted by nothing
+    Fixture     fx;
+    model::File f;
+    f.name   = "clip.mp4";
+    f.mime   = "video/mp4";
+    f.path   = clip;
+    f.width  = 320;
+    f.height = 240;
+    REQUIRE(showVideoWindow(fx.ctx, f));
+    REQUIRE(pumpUntil([] { return videoWindowInfo().loaded || !videoWindowInfo().status.empty() && videoWindowInfo().status.find("Loading") == std::string::npos; }, 15000));
+    std::fprintf(stderr, "  status: '%s'\n", videoWindowInfo().status.c_str());
+    REQUIRE(videoWindowInfo().loaded);
+    CHECK(videoWindowInfo().playing);
+    const std::string at = videoWindowInfo().time;
+    std::fprintf(stderr, "  time: %s\n", at.c_str());
+    CHECK(at.find(" / 0:02") != std::string::npos);
+    REQUIRE(pumpUntil([] { return !videoWindowInfo().playing; }, 8000));
+    std::fprintf(stderr, "  ended at: %s\n", videoWindowInfo().time.c_str());
+    CHECK(videoWindowInfo().time.rfind("0:02 /", 0) == 0);
+}
+#endif
