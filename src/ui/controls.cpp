@@ -934,6 +934,7 @@ std::unique_ptr<Dialog> Dialog::confirm(
 }
 
 View *Dialog::addButtonRow(Button *primary, Button *secondary, View *leading) {
+    _primary = primary;
     auto *row = _content->add<View>();
     row->style().row().spacing(8).items(Align::Center);
     if (leading)

@@ -28,3 +28,5 @@ msga_add_test(messages_click_selection COMMAND msga_app_tests test_click_selecti
 
 target_sources(msga_app_tests PRIVATE test_empty_picking.cpp)
 msga_add_test(messages_empty_picking COMMAND msga_app_tests test_empty_picking LABELS messages)
+target_sources(msga_app_tests PRIVATE test_delete_focus.cpp)
+msga_add_test(messages_delete_focus COMMAND msga_app_tests test_delete_focus LABELS messages)

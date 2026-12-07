@@ -111,6 +111,7 @@ ui::Popup *showDeleteMessageDialog(Context &ctx, ui::Window &w, ConvRef conv, Ts
     ui::Dialog *raw = d.get();
     d->onAccepted   = [&ctx, conv, ts] { ctx.backend.remove(conv, ts); };
     w.showPopup(std::move(d));
+    raw->focusPrimary();
     return raw;
 }
 

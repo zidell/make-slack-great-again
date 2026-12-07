@@ -278,6 +278,12 @@ public:
 
     // [leading] stretch [secondary] [primary]; secondary rejects.
     View          *addButtonRow(Button *primary, Button *secondary, View *leading = nullptr);
+    void focusPrimary() { // after showPopup
+        if (_primary) {
+            setFocusable(false);
+            _primary->focus();
+        }
+    }
     // A Normal-size button for addButtonRow (which adopts it).
     static Button *makeButton(std::string label, Button::Kind k);
     // A confirmation dialog: `title`, `text` as a 15-px paragraph in
@@ -303,6 +309,7 @@ public:
     bool  onEvent(Event &e) override;
 
 private:
+    Button     *_primary = nullptr;
     View       *_panel, *_content = nullptr;
     ScrollView *_scroll = nullptr;
     float       _w, _h; // _h 0: the titled card, as tall as its content
