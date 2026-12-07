@@ -2,6 +2,7 @@
 #include "app/screens/messages/click_selection.h"
 #include "app/screens/messages/media_viewer.h"
 #include "app/screens/messages/text_scaled.h"
+#include "app/screens/messages/picking_keys.h"
 
 #include "app/identity.h"
 #include "app/model/jobs.h"
@@ -1436,6 +1437,8 @@ bool MessageList::onEvent(ui::Event &e) {
             clearSelection();
         return true;
     case ui::EventType::KeyDown:
+        if (handlePickingKey(*this, e))
+            return true;
         if (_picking && e.key == plat::Key::Escape && !e.mods) {
             stopPicking();
             return true;

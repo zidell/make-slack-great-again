@@ -113,3 +113,73 @@ TEST("empty picking: an unpickable initial message does not open an empty mode")
     CHECK(f.list->pickedMessages().empty());
     CHECK(f.win.w->focusView() == before);
 }
+
+TEST("empty picking: Delete and Backspace delete only picked messages from the focused list") {
+    for (const auto key : {plat::Key::Delete, plat::Key::Backspace}) {
+        Fixture f;
+        model::Message m;
+        m.text = "First selected message";
+        f.show(std::move(m));
+        const auto second = f.ts + 60000000;
+        const auto unselected = f.ts + 120000000;
+        model::Message keep;
+        keep.ts = unselected;
+        keep.user = f.store.me;
+        keep.text = "Keep this message";
+        std::vector<model::Message> page;
+        page.push_back(std::move(keep));
+        f.store.addPage(f.conv, std::move(page));
+        f.win.frame();
+        f.list->startPicking(f.ts);
+        // Select the second row with an actual click, preserving list focus.
+        const auto &items = f.list->items();
+        for (size_t i = 0; i < items.size(); ++i) {
+            if (items[i].ts != second || items[i].kind != MessageList::ItemKind::Message)
+                continue;
+            auto *row = f.list->list().viewFor(int(i));
+            REQUIRE(row);
+            const auto p = row->mapToWindow({8, row->height() / 2});
+            f.win.click(p.x, p.y);
+            break;
+        }
+        REQUIRE(f.list->pickedMessages().size() == 2);
+        for (const auto mod : {plat::ModShift, plat::ModCtrl, plat::ModAlt, plat::ModSuper}) {
+            f.win.chord(mod, key);
+            CHECK(f.list->picking());
+            CHECK(f.store.findMessage(f.conv, f.ts));
+            CHECK(f.store.findMessage(f.conv, second));
+        }
+        ui::Event repeat{ui::EventType::KeyDown};
+        repeat.key = key;
+        repeat.repeat = true;
+        ui::View *view = f.list;
+        CHECK(view->onEvent(repeat));
+        CHECK(f.list->pickedMessages().size() == 2);
+        f.win.key(key);
+        CHECK_FALSE(f.list->picking());
+        CHECK(f.list->pickedMessages().empty());
+        CHECK(f.store.findMessage(f.conv, f.ts) == nullptr);
+        CHECK(f.store.findMessage(f.conv, second) == nullptr);
+        CHECK(f.store.findMessage(f.conv, unselected));
+        CHECK(f.win.w->topPopup() == nullptr); // same action as the bulk Delete button
+        f.win.key(key); // an idle list cannot delete the next message
+        CHECK(f.store.findMessage(f.conv, unselected));
+    }
+}
+
+TEST("empty picking: Escape cancels picks and Delete leaves text-only selection intact") {
+    Fixture f;
+    model::Message m;
+    m.text = "Keep this message";
+    f.show(std::move(m));
+    f.list->startPicking(f.ts);
+    f.win.key(plat::Key::Escape);
+    CHECK_FALSE(f.list->picking());
+    CHECK(f.store.findMessage(f.conv, f.ts));
+    f.list->select({f.ts, 0}, {f.ts, 4});
+    for (const auto key : {plat::Key::Delete, plat::Key::Backspace}) {
+        f.win.key(key);
+        CHECK(f.list->hasSelection());
+        CHECK(f.store.findMessage(f.conv, f.ts));
+    }
+}
