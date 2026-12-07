@@ -18,8 +18,9 @@ using ui::C;
 
 namespace {
 
-// The click toast's chip (rich.h showClickToast): near-black, medium white
-// text, 10/5 padding, radius 6, the arrow at the point.
+// A banner chip at the top centre of the window: the click toast's look
+// (rich.h showClickToast; medium white text, 10/5 padding, radius 6)
+// without the arrow, its near-black a little see-through.
 class Chip final : public ui::Popup {
 public:
     explicit Chip(std::string text) : _text(std::move(text)) {
@@ -35,44 +36,29 @@ public:
             st.color       = ui::color(C::TooltipText);
             _l             = text::layoutPlain(_text, st, windowScale());
         }
-        return {std::ceil(_l->width()) + 20, std::ceil(_l->height()) + 10 + 6};
+        return {std::ceil(_l->width()) + 20, std::ceil(_l->height()) + 10};
     }
     void paint(gfx::Painter &p) override {
         if (!_l)
             measureContent(0, 0);
-        const ui::RectF  w     = windowRect();
-        const bool       below = w.y > anchor().y;
-        const ui::RectF  body{0, below ? 6.f : 0.f, width(), height() - 6};
-        const gfx::Color bg = ui::color(C::TooltipBg);
-        p.dropShadow(body, 6, 5, {0, 1}, 0x30000000U);
+        const ui::RectF  body{0, 0, width(), height()};
+        const gfx::Color bg = (ui::color(C::TooltipBg) & 0x00FFFFFFU) | (gfx::Color(kAlpha) << 24);
+        p.dropShadow(body, 6, 5, {0, 1}, 0x20000000U);
         p.fillRoundRect(body, 6, bg);
-        const float cx = std::clamp(anchor().x + anchor().w / 2 - w.x, 7.f, width() - 7);
-        gfx::Path   a;
-        if (below) {
-            a.moveTo(cx - 7, body.y + 3);
-            a.lineTo(cx + 7, body.y + 3);
-            a.lineTo(cx, 0);
-        } else {
-            a.moveTo(cx - 7, body.bottom() - 3);
-            a.lineTo(cx + 7, body.bottom() - 3);
-            a.lineTo(cx, body.bottom() + 6);
-        }
-        a.close();
-        p.fillPath(a, bg);
-        _l->paint(p, snapPx({std::floor((width() - _l->width()) / 2), body.y + 5}));
+        _l->paint(p, snapPx({std::floor((width() - _l->width()) / 2), 5.f}));
     }
+
+    static constexpr unsigned kAlpha = 0xD9; // 85 %
 
 private:
     std::string                   _text;
     std::unique_ptr<text::Layout> _l;
 };
 
-// One download's chip: shown at `at` in the main window, replaced by the
-// result's chip at the same point.
+// One download's chip in the main window, replaced by the result's chip.
 struct Notice {
     Context              *ctx = nullptr;
     ui::Window           *win = nullptr;
-    ui::PointF            at;
     ui::Popup            *chip = nullptr;
     std::shared_ptr<bool> gone; // the chip closed (by us or the window)
     std::string           text;
@@ -89,7 +75,7 @@ std::map<std::string, std::string> &results() {
     return m;
 }
 
-// Shows `text` at n.at, closing the chip shown before; closes it after ms
+// Shows `text` at the top of n.win, closing the chip shown before; closes it after ms
 // (0: stays until replaced).
 void show(Notice &n, std::string text, int ms) {
     if (n.chip && n.gone && !*n.gone)
@@ -99,7 +85,8 @@ void show(Notice &n, std::string text, int ms) {
     if (!n.win)
         return;
     auto *c = new Chip(n.text);
-    c->setAnchor({n.at.x, n.at.y - 2, 1, 4}, ui::Popup::Place::Tip);
+    // Tip goes below an anchor with no room above it: 12 px under the top.
+    c->setAnchor({std::floor(n.win->root().width() / 2), 0, 0, 12}, ui::Popup::Place::Tip);
     ui::Popup *raw  = n.win->showPopup(std::unique_ptr<ui::Popup>(c));
     auto       gone = std::make_shared<bool>(false);
     raw->onClosed   = [gone] { *gone = true; };
@@ -121,7 +108,6 @@ PathDone noticing(Context &ctx, PathDone done) {
             Notice &n = notices()[path];
             n.ctx     = c;
             n.win     = c->window;
-            n.at      = c->window ? c->window->pointerPos() : ui::PointF{};
             show(n, arg(tr("Downloading %1"), std::string(file::baseName(path))), 0);
         }
         done(std::move(path));

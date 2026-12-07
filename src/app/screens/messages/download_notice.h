@@ -1,8 +1,8 @@
 // The fork's Download feedback. With no save dialog any more, a click gave
-// no sign it was taken (only the footer cog, on hover): now a chip at the
-// click says "Downloading <name>" until the bytes are on disk, then
-// "Downloaded <name>" (3 s) or "Couldn't download <name>" (5 s).
-// The look is the click toast's (rich.h showClickToast).
+// no sign it was taken (only the footer cog, on hover): now a slightly
+// see-through chip at the top centre of the window says "Downloading <name>"
+// until the bytes are on disk, then "Downloaded <name>" (3 s) or
+// "Couldn't download <name>" (5 s).
 #pragma once
 
 #include "screens/common/download_target.h"
@@ -12,7 +12,7 @@
 namespace screens {
 
 // downloadChooser() for main: saveDownload, plus the chip once the path is
-// known (at the main window's pointer: the click that asked for it).
+// known.
 void saveDownloadWithNotice(
     Context &ctx, std::string suggestedName, PathDone done, std::string startDir
 );
