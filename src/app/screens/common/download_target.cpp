@@ -24,6 +24,11 @@ SaveChooser &downloadChooser() {
     return c;
 }
 
+DownloadFinished &downloadFinished() {
+    static DownloadFinished f = nullptr;
+    return f;
+}
+
 std::string downloadFileName(std::string_view name) {
     std::string out;
     out.reserve(name.size());

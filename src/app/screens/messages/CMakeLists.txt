@@ -20,6 +20,7 @@ add_library(msga_screens_messages STATIC
 target_sources(msga_screens_messages PRIVATE doc_viewer.cpp)
 target_sources(msga_screens_messages PRIVATE picking_confirmation.cpp)
 target_sources(msga_screens_messages PRIVATE hover_delete.cpp)
+target_sources(msga_screens_messages PRIVATE download_notice.cpp)
 if(APPLE)
     target_sources(msga_screens_messages PRIVATE media_viewer_cocoa.mm)
     set_source_files_properties(media_viewer_cocoa.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")

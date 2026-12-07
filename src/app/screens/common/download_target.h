@@ -29,4 +29,9 @@ using SaveChooser = void (*)(Context &, std::string suggestedName, PathDone, std
 // Where Download asks for its path; saveFile unless replaced.
 SaveChooser &downloadChooser();
 
+// Download's bytes are done with `to`: written (ok) or not. Null until main
+// installs one (the fork's notice, screens/messages/download_notice.h).
+using DownloadFinished = void (*)(const std::string &to, bool ok);
+DownloadFinished &downloadFinished();
+
 } // namespace screens

@@ -42,6 +42,7 @@
 #include "screens/common/context.h"
 #include "screens/common/download_target.h"
 #ifdef MSGA_HAVE_MESSAGES
+#include "app/screens/messages/download_notice.h"
 #include "app/screens/messages/hover_delete.h"
 #endif
 #include "screens/common/remote_images.h"
@@ -369,8 +370,12 @@ int main(int argc, char **argv) {
     screens::Context ctx{*app, store, backend, imageRef, {}, {}, {}, {}, {}};
 #ifdef MSGA_HAVE_MESSAGES
     screens::installDeleteToolbar(ctx);
-#endif
+    // The fork: Download saves straight into Downloads, with a chip at the click.
+    screens::downloadChooser()  = screens::saveDownloadWithNotice;
+    screens::downloadFinished() = screens::noticeDownloadFinished;
+#else
     screens::downloadChooser() = screens::saveDownload; // the fork: no dialog
+#endif
     ctx.remote = &remote;
     // The AI providers (Settings → AI assistance; the shell keeps them in step).
     llm::Service ai(pa);

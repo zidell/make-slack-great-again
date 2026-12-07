@@ -626,11 +626,13 @@ void MessageList::downloadFile(Ts ts, const std::string &path) {
                 ctx.app.platform(),
                 ctx.backend,
                 source,
-                std::move(to),
-                [job](bool ok, const std::string &err) {
+                to,
+                [job, to](bool ok, const std::string &err) {
                     if (!ok)
                         LOG_WARN("messages", "File download failed: %s", err.c_str());
                     model::jobs().end(job);
+                    if (screens::downloadFinished()) // the fork's notice
+                        screens::downloadFinished()(to, ok);
                 }
             );
         },

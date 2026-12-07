@@ -33,3 +33,6 @@ msga_add_test(messages_delete_focus COMMAND msga_app_tests test_delete_focus LAB
 # The fork's Download straight into the Downloads folder: names and numbering.
 target_sources(msga_app_tests PRIVATE test_download_target.cpp)
 msga_add_test(messages_download_target COMMAND msga_app_tests test_download_target LABELS messages)
+# The fork's Download feedback: the chip from the click to the result.
+target_sources(msga_app_tests PRIVATE test_download_notice.cpp)
+msga_add_test(messages_download_notice COMMAND msga_app_tests test_download_notice LABELS messages)
