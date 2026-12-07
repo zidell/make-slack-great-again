@@ -36,3 +36,6 @@ msga_add_test(messages_download_target COMMAND msga_app_tests test_download_targ
 # The fork's Download feedback: the chip from the click to the result.
 target_sources(msga_app_tests PRIVATE test_download_notice.cpp)
 msga_add_test(messages_download_notice COMMAND msga_app_tests test_download_notice LABELS messages)
+# The fork's play button over a video's thumbnail.
+target_sources(msga_app_tests PRIVATE test_play_badge.cpp)
+msga_add_test(messages_play_badge COMMAND msga_app_tests test_play_badge LABELS messages)

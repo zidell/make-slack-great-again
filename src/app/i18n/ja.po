@@ -1188,6 +1188,10 @@ msgid "Delete %n message?"
 msgid_plural "Delete %n messages?"
 msgstr[0] "%n 件のメッセージを削除しますか？"
 
+#: src/app/screens/messages/play_badge.cpp
+msgid "Play video"
+msgstr "動画を再生"
+
 #: src/app/screens/messages/rich.cpp
 msgid "group message"
 msgstr "グループメッセージ"

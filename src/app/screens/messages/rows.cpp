@@ -12,6 +12,7 @@
 #include "app/screens/messages/doc_viewer.h"
 #include "app/screens/messages/media_viewer.h"
 #include "app/screens/messages/media_preview.h"
+#include "app/screens/messages/play_badge.h"
 #include "app/screens/messages/rich.h"
 #include "app/screens/messages/table_view.h"
 #include "app/screens/messages/text_scaled.h"
@@ -1483,6 +1484,7 @@ void MessageRow::buildGallery(ui::View *col, const std::vector<const model::File
         const std::string path = f->path;
         t->key                 = path;
         t->onOpen              = [this, msg, path] { _list.openFileViewer(msg, path); };
+        addPlayBadge(t, *f); // the fork: a video's play button
     }
 }
 
@@ -1508,6 +1510,7 @@ void MessageRow::buildFile(ui::View *col, const model::File &f, Ts ts) {
         img->key               = path;
         img->setTs(ts);
         img->onOpen = [this, msg, path] { _list.openFileViewer(msg, path); };
+        addPlayBadge(img, f); // the fork: a video's play button
         return;
     }
     if (f.isAudio()) { // the audio card: the player (and the transcript line)
