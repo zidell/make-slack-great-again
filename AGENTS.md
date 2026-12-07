@@ -12,7 +12,7 @@
 - 이 Mac은 시스템 언어가 한국어라 `settings_tests`의 로캘 의존 검사 2건(AI 언어 "English", `dateLanguage() == "en"`)이 원본 코드에서도 실패한다. 이 2건 외의 실패만 회귀로 본다.
 - macOS 서명: `credentials.cmake`(gitignored)의 `MSGA_CODESIGN_IDENTITY`에 Developer ID 인증서를 지정해 둔다. ad-hoc(`-`)으로 되돌리면 서명 요건이 빌드마다 바뀌는 cdhash가 되어 키체인이 빌드할 때마다 다시 묻는다.
 - 원격: `origin` = 포크(`zidell/make-slack-great-again`), `upstream` = 원본(`punarinta/make-slack-great-again`). 작업은 `master`에 커밋해 `origin`에 push한다.
-- 원본 업데이트 반영: `git fetch upstream` → `git rebase upstream/master`(충돌은 우리 기능을 살려 해결) → `python3 src/tools/i18n.py update`로 번역 테이블 재생성(바뀌었으면 포크 맨 끝의 i18n 커밋에 `--fixup`) → `./scripts/build.sh --test`로 확인 → `git push --force-with-lease origin master` → 재빌드·재실행. 반영은 사용자가 요청할 때 한다(빌드본은 업데이트 알림을 띄우지 않는다). 반영 간격이 길수록 충돌이 쌓이니, 반영할 때는 그동안의 원본 커밋을 훑어 우리 기능의 전제(이벤트 경로·폴링 주기 등)를 바꾼 것이 있는지 먼저 본다.
+- 원본 업데이트 반영은 **우리 포크를 중심으로 선별 이식**한다. `git fetch upstream` 후 새 커밋과 실제 코드 경로를 읽고, 우리에게 없는 소규모 기능 개선이나 우리 코드에도 남아 있는 버그 수정만 `git cherry-pick` 등으로 가져온다. 원본의 버전이 높다는 이유로 전체 rebase하거나 우리 기능을 원본 방식으로 교체하지 않는다. 겹치는 기능·구조 개편·불필요한 변경은 제외하고, 가져올 것이 없으면 변경하지 않는다. 전체 upstream 재기반은 사용자가 별도로 명시했을 때만 한다. 선별한 수정은 관련 회귀 테스트와 `./scripts/build.sh --test`로 확인하고, 자기 변경을 커밋·push한 뒤 실제 실행본을 재실행한다. 번역 문자열이 바뀌었을 때만 `python3 src/tools/i18n.py update`로 테이블을 재생성한다.
 - 원본 반영 충돌을 줄이는 구조(원본을 아예 안 건드릴 수는 없으니, 건드리는 면적을 줄인다):
   - 포크 커밋은 기능당 하나다. 기존 기능을 고치면 새 커밋을 쌓지 말고 `git commit --fixup=<그 기능 커밋>` 후 `GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash upstream/master`로 합친다(rebase 때 영역마다 충돌을 한 번만 푼다).
   - **포크 기능은 원본 코드를 고쳐서 만들지 않고, 우리 쪽 파일에서 원본에 끼워 넣는(오버라이드) 방식으로 만든다.** 새 기능을 설계할 때 먼저 "원본을 몇 줄 건드리는가"를 기준으로 방식을 고른다.
