@@ -123,10 +123,12 @@ public:
     void                    startPicking(Ts ts); // a long press on the message
     void                    pickClicked(Ts ts, bool range);
     void                    stopPicking();
-    void                    deletePicked(); // the bar's Delete: all of them, now
+    void                    confirmDeletePicked(); // the bar and keyboard share the confirmation
+    void                    deletePicked(); // confirmed picks, oldest first
     // Mine (or any as a workspace admin, any in an agent session), and the
     // backend can take it now; not pending.
     bool                    canDelete(const model::Message &m) const;
+    void                    useDeleteToolbar(const model::Message &m);
 
     // Scroll so the message is visible (search hits, permalinks); `flash`
     // briefly highlights it.

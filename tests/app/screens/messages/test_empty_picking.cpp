@@ -1,7 +1,12 @@
 #include "app/fake/fake_backend.h"
 #include "app/screens/messages/message_list.h"
 #include "app/screens/messages/rows.h"
+#include "app/screens/messages/hover_delete.h"
+#include "app/screens/common/icon_button.h"
 #include "base/time.h"
+#include "base/i18n.h"
+#include "ui/controls.h"
+#include "gfx/icons_generated.h"
 #include "ui/harness.h"
 using namespace screens;
 namespace {
@@ -116,6 +121,8 @@ TEST("empty picking: an unpickable initial message does not open an empty mode")
 
 TEST("empty picking: Delete and Backspace delete only picked messages from the focused list") {
     for (const auto key : {plat::Key::Delete, plat::Key::Backspace}) {
+      for (const auto confirm : {plat::Key::Enter, plat::Key::KpEnter,
+                                plat::Key::Delete, plat::Key::Backspace}) {
         Fixture f;
         model::Message m;
         m.text = "First selected message";
@@ -156,14 +163,25 @@ TEST("empty picking: Delete and Backspace delete only picked messages from the f
         CHECK(view->onEvent(repeat));
         CHECK(f.list->pickedMessages().size() == 2);
         f.win.key(key);
+        REQUIRE(f.win.w->topPopup());
+        CHECK(f.list->picking());
+        CHECK(f.store.findMessage(f.conv, f.ts));
+        CHECK(f.store.findMessage(f.conv, second));
+        f.win.key(plat::Key::Escape); // cancel keeps both picks
+        CHECK(f.win.w->topPopup() == nullptr);
+        CHECK(f.list->pickedMessages().size() == 2);
+        f.win.key(key);
+        REQUIRE(f.win.w->topPopup());
+        f.win.key(confirm);
         CHECK_FALSE(f.list->picking());
         CHECK(f.list->pickedMessages().empty());
         CHECK(f.store.findMessage(f.conv, f.ts) == nullptr);
         CHECK(f.store.findMessage(f.conv, second) == nullptr);
         CHECK(f.store.findMessage(f.conv, unselected));
-        CHECK(f.win.w->topPopup() == nullptr); // same action as the bulk Delete button
+        CHECK(f.win.w->topPopup() == nullptr);
         f.win.key(key); // an idle list cannot delete the next message
         CHECK(f.store.findMessage(f.conv, unselected));
+      }
     }
 }
 
@@ -182,4 +200,111 @@ TEST("empty picking: Escape cancels picks and Delete leaves text-only selection 
         CHECK(f.list->hasSelection());
         CHECK(f.store.findMessage(f.conv, f.ts));
     }
+}
+
+TEST("empty picking: the bulk button confirms, Cancel keeps picks, and Backspace reopens") {
+    Fixture f;
+    model::Message m;
+    m.text = "First message";
+    f.show(std::move(m));
+    f.list->startPicking(f.ts);
+    f.list->pickClicked(f.ts + 60000000, false);
+    f.win.frame();
+    auto find = [&](auto &self, ui::View *v, const std::string &name) -> ui::View * {
+        if (v->accessibleName() == name && v->role() == ui::Role::Button)
+            return v;
+        for (size_t i = 0; i < v->childCount(); ++i)
+            if (auto *found = self(self, v->child(i), name))
+                return found;
+        return nullptr;
+    };
+    auto *button = find(find, f.list, i18n::arg(i18n::tr("Delete %1"), "2"));
+    REQUIRE(button);
+    const auto p = button->mapToWindow({button->width() / 2, button->height() / 2});
+    f.win.click(p.x, p.y);
+    REQUIRE(f.win.w->topPopup());
+    CHECK(f.win.w->focusView()->accessibleName() == i18n::tr("Delete"));
+    f.win.key(plat::Key::Tab);
+    CHECK(f.win.w->focusView()->accessibleName() == i18n::tr("Cancel"));
+    f.win.key(plat::Key::Enter);
+    CHECK(f.win.w->topPopup() == nullptr);
+    CHECK(f.list->pickedMessages().size() == 2);
+    CHECK(f.store.findMessage(f.conv, f.ts));
+    CHECK(f.store.findMessage(f.conv, f.ts + 60000000));
+    f.win.key(plat::Key::Backspace);
+    REQUIRE(f.win.w->topPopup());
+    // A live deletion while confirming must not invalidate the remaining snapshot.
+    f.store.removeMessage(f.conv, f.ts);
+    f.win.key(plat::Key::Delete);
+    CHECK(f.win.w->topPopup() == nullptr);
+    CHECK_FALSE(f.list->picking());
+    CHECK(f.store.findMessage(f.conv, f.ts + 60000000) == nullptr);
+}
+
+TEST("empty picking: a stale confirmation cannot delete from a changed or destroyed list") {
+    for (const bool destroy : {false, true}) {
+        Fixture f;
+        model::Message m;
+        m.text = "Keep this message";
+        f.show(std::move(m));
+        f.list->startPicking(f.ts);
+        f.win.key(plat::Key::Delete);
+        REQUIRE(f.win.w->topPopup());
+        if (destroy) {
+            auto removed = f.win.root().remove(f.list);
+            removed.reset();
+        } else {
+            f.list->clear();
+        }
+        f.win.key(plat::Key::Enter);
+        CHECK(f.win.w->topPopup() == nullptr);
+        CHECK(f.store.findMessage(f.conv, f.ts));
+    }
+}
+
+TEST("empty picking: hover Delete replaces Forward, follows Save, and requires confirmation") {
+    Fixture f;
+    installDeleteToolbar(f.ctx);
+    model::Message m;
+    m.text = "Delete from hover";
+    f.show(std::move(m));
+    auto *row = f.row();
+    REQUIRE(row);
+    f.list->rowHovered(row, true);
+    f.win.frame();
+    auto find = [&](auto &self, ui::View *v, const std::string &tooltip) -> ui::View * {
+        if (v->tooltip() == tooltip)
+            return v;
+        for (size_t i = 0; i < v->childCount(); ++i)
+            if (auto *found = self(self, v->child(i), tooltip))
+                return found;
+        return nullptr;
+    };
+    auto *button = find(find, f.list, i18n::tr("Delete message…"));
+    REQUIRE(button);
+    CHECK(find(find, f.list, i18n::tr("Forward message")) == nullptr);
+    auto *toolbar = button->parent();
+    CHECK(toolbar->child(2) == button);
+    CHECK(toolbar->child(1)->tooltip() == i18n::tr("Save for later"));
+    CHECK(static_cast<IconButton *>(button)->icon() == gfx::Icon::Trash2);
+    CHECK(button->visible());
+    const auto p = button->mapToWindow({button->width() / 2, button->height() / 2});
+    f.win.click(p.x, p.y);
+    REQUIRE(f.win.w->topPopup());
+    CHECK(f.store.findMessage(f.conv, f.ts));
+    f.win.key(plat::Key::Escape);
+    CHECK(f.store.findMessage(f.conv, f.ts));
+    f.list->useDeleteToolbar(*f.store.findMessage(f.conv, f.ts));
+    static_cast<ui::Clickable *>(button)->activate();
+    REQUIRE(f.win.w->topPopup());
+    f.win.key(plat::Key::Backspace);
+    CHECK(f.store.findMessage(f.conv, f.ts) == nullptr);
+    CHECK(f.store.findMessage(f.conv, f.ts + 60000000));
+    // Deletion is unavailable after ownership/permissions change.
+    f.store.me = model::kNoUser;
+    f.list->useDeleteToolbar(*f.store.findMessage(f.conv, f.ts + 60000000));
+    CHECK_FALSE(button->visible());
+    static_cast<ui::Clickable *>(button)->activate();
+    CHECK(f.win.w->topPopup() == nullptr);
+    CHECK(f.store.findMessage(f.conv, f.ts + 60000000));
 }

@@ -60,7 +60,7 @@ void MessageList::makePickBar() {
     cancel->onClick = [this] { stopPicking(); };
     _pickDelete =
         _pickBar->add<ui::Button>(tr("Delete"), ui::Button::Kind::Danger, ui::Button::Form::Small);
-    _pickDelete->onClick = [this] { deletePicked(); };
+    _pickDelete->onClick = [this] { confirmDeletePicked(); };
     _pickBar->setVisible(false);
 }
 
@@ -144,7 +144,7 @@ void MessageList::stopPicking() {
 }
 
 void MessageList::deletePicked() {
-    // No dialog: the picks were deliberate. Oldest first; the backend sends
+    // After confirmation: oldest first; the backend sends
     // them to Slack one at a time.
     std::vector<Ts> ts = _picked;
     std::sort(ts.begin(), ts.end());

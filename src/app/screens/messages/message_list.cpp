@@ -1345,6 +1345,8 @@ void MessageList::placeToolbar() {
     _tbAgent->setVisible(link.offered);
     _tbAgent->setInk(link.linked ? C::Accent : C::FormIconStrong);
     _tbAgent->setTooltip(link.linked ? tr("Open agent thread") : tr("Ask agent"));
+    if (_ctx.styleMessageToolbar)
+        _ctx.styleMessageToolbar(*this, *m);
     const ui::SizeF  sz = _toolbar->measure(ui::kInf, ui::kInf);
     const ui::RectF  rr = _toolbarRow->windowRect();
     const ui::PointF o  = mapFromWindow({rr.x, rr.y});

@@ -34,6 +34,7 @@ using model::UserRef;
 
 class ImageCache;   // app/screens/messages/image_cache.h (decoded, scaled, LRU-bounded)
 class RemoteImages; // app/screens/common/remote_images.h (downloads + their disk cache)
+class MessageList;
 
 struct Context {
     ui::App         &app;
@@ -64,6 +65,7 @@ struct Context {
     // The Forward dialog for a message, or for one of its files ("Forward
     // this file", from the file bar's Share).
     std::function<void(ConvRef, Ts, const std::string &filePath)> forwardMessage;
+    std::function<void(MessageList &, const model::Message &)> styleMessageToolbar;
 
     // The main window: parent of file dialogs, host of the in-app file
     // browser (screens/common/file_dialogs.h). Set by the shell.

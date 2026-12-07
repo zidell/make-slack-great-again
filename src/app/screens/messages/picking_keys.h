@@ -9,7 +9,7 @@ inline bool handlePickingKey(MessageList &list, const ui::Event &e) {
         (e.key != plat::Key::Delete && e.key != plat::Key::Backspace))
         return false;
     if (!e.repeat)
-        list.deletePicked();
+        list.confirmDeletePicked();
     return true;
 }
 

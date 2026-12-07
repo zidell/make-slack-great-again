@@ -40,6 +40,9 @@
 #include "gfx/icons_generated.h"
 #include "net/net.h"
 #include "screens/common/context.h"
+#ifdef MSGA_HAVE_MESSAGES
+#include "app/screens/messages/hover_delete.h"
+#endif
 #include "screens/common/remote_images.h"
 #include "screens/shell/accounts.h"
 #include "screens/shell/avatars.h"
@@ -363,6 +366,9 @@ int main(int argc, char **argv) {
     screens::ImageCache    &imageRef = *reinterpret_cast<screens::ImageCache *>(noCache);
 #endif
     screens::Context ctx{*app, store, backend, imageRef, {}, {}, {}, {}, {}};
+#ifdef MSGA_HAVE_MESSAGES
+    screens::installDeleteToolbar(ctx);
+#endif
     ctx.remote = &remote;
     // The AI providers (Settings → AI assistance; the shell keeps them in step).
     llm::Service ai(pa);
