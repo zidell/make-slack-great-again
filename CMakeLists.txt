@@ -35,7 +35,7 @@ else()
 endif()
 
 # Flags for every msga module (not for third-party code, which gets its own).
-include(src/tools/windows_stdlib.cmake)
+include(src/tools/windows_gcc.cmake)
 add_library(msga_flags INTERFACE)
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(msga_flags INTERFACE
