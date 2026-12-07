@@ -302,6 +302,7 @@ public:
     void                  accept(); // closes, then onAccepted
     void                  reject(); // closes, then onRejected
     std::function<void()> onAccepted, onRejected;
+    std::function<bool(const Event &)> keyFilter; // optional dialog-specific shortcuts
 
     SizeF measureContent(float availW, float availH) override;
     void  layout() override;

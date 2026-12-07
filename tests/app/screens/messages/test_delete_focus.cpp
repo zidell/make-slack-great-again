@@ -8,8 +8,9 @@
 
 using namespace screens;
 
-TEST("delete focus: Enter deletes; Tab then Enter and Escape cancel and restore focus") {
-    for (const auto key : {plat::Key::Enter, plat::Key::KpEnter, plat::Key::Tab, plat::Key::Escape}) {
+TEST("delete focus: Enter and deletion keys confirm; Tab and Escape cancel and restore focus") {
+    for (const auto key : {plat::Key::Enter, plat::Key::KpEnter, plat::Key::Delete,
+                           plat::Key::Backspace, plat::Key::Tab, plat::Key::Escape}) {
         uitest::Win win(800, 600);
         model::Store store;
         fake::FakeBackend backend(store, uitest::app().platform());
@@ -41,6 +42,19 @@ TEST("delete focus: Enter deletes; Tab then Enter and Escape cancel and restore 
         CHECK(focus->role() == ui::Role::Button);
         CHECK(dialog->isAncestorOf(focus));
         CHECK(focus->accessibleName() == i18n::tr("Delete"));
+        for (const auto deletion : {plat::Key::Delete, plat::Key::Backspace}) {
+            for (const auto mod : {plat::ModShift, plat::ModCtrl, plat::ModAlt, plat::ModSuper}) {
+                win.chord(mod, deletion);
+                CHECK(win.w->topPopup() == dialog);
+                CHECK(store.findMessage(conv, ts) != nullptr);
+            }
+            ui::Event repeat{ui::EventType::KeyDown};
+            repeat.key = deletion;
+            repeat.repeat = true;
+            CHECK(dialog->onEvent(repeat));
+            CHECK(win.w->topPopup() == dialog);
+            CHECK(store.findMessage(conv, ts) != nullptr);
+        }
         win.key(key);
         if (key == plat::Key::Tab) {
             REQUIRE(win.w->topPopup() == dialog);
@@ -49,7 +63,8 @@ TEST("delete focus: Enter deletes; Tab then Enter and Escape cancel and restore 
         }
         CHECK(win.w->topPopup() == nullptr);
         CHECK(win.w->focusView() == previous);
-        const bool deleted = key == plat::Key::Enter || key == plat::Key::KpEnter;
+        const bool deleted = key == plat::Key::Enter || key == plat::Key::KpEnter ||
+                             key == plat::Key::Delete || key == plat::Key::Backspace;
         CHECK((store.findMessage(conv, ts) == nullptr) == deleted);
     }
 }

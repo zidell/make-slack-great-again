@@ -3,6 +3,7 @@
 #include "app/screens/common/message_rules.h"
 #include "app/screens/common/message_text.h"
 #include "app/screens/messages/image_cache.h"
+#include "app/screens/messages/delete_confirmation.h"
 #include "app/screens/messages/rich.h"
 #include "app/screens/messages/rows.h"
 #include "app/screens/messages/table_view.h"
@@ -110,6 +111,7 @@ ui::Popup *showDeleteMessageDialog(Context &ctx, ui::Window &w, ConvRef conv, Ts
     );
     ui::Dialog *raw = d.get();
     d->onAccepted   = [&ctx, conv, ts] { ctx.backend.remove(conv, ts); };
+    enableDeleteConfirmationKeys(*d);
     w.showPopup(std::move(d));
     raw->focusPrimary();
     return raw;

@@ -1023,6 +1023,8 @@ void Dialog::paint(gfx::Painter &p) {
 }
 
 bool Dialog::onEvent(Event &e) {
+    if (e.type == EventType::KeyDown && keyFilter && keyFilter(e))
+        return true;
     // A press on the backdrop (not on the card) dismisses, like Escape.
     if (e.type == EventType::PointerDown && !_panel->frame().contains(e.pos)) {
         reject();
