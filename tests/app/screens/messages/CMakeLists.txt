@@ -39,3 +39,6 @@ msga_add_test(messages_download_notice COMMAND msga_app_tests test_download_noti
 # The fork's play button over a video's thumbnail.
 target_sources(msga_app_tests PRIVATE test_play_badge.cpp)
 msga_add_test(messages_play_badge COMMAND msga_app_tests test_play_badge LABELS messages)
+# The fork's video mini player (Linux and Windows).
+target_sources(msga_app_tests PRIVATE test_video_window.cpp)
+msga_add_test(messages_video_window COMMAND msga_app_tests test_video_window LABELS messages)

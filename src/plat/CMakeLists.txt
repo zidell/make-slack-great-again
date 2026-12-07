@@ -106,6 +106,7 @@ elseif(APPLE)
 endif()
 
 include(src/audio/audio.cmake)
+include(src/video/video.cmake) # the fork's
 
 # ── Tests ───────────────────────────────────────────────────────────────────
 # Tests and selftest. Off when plat is embedded in another project

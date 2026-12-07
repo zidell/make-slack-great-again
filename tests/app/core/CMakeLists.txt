@@ -36,6 +36,12 @@ if(UNIX)
     target_sources(msga_app_tests PRIVATE test_crash.cpp)
     msga_add_test(crash_tests COMMAND msga_app_tests test_crash LABELS core)
 endif()
+if(UNIX AND NOT APPLE)
+    # The fork's plat video on Linux: the real ffmpeg on a generated clip,
+    # the sound into a fake pw-cat. Never the speakers.
+    target_sources(msga_app_tests PRIVATE test_video.cpp)
+    msga_add_test(video_tests COMMAND msga_app_tests test_video LABELS core)
+endif()
 
 if(Python3_FOUND)
     # Every tr() string is in the .po files and the table is regenerated.
