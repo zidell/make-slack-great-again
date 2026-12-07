@@ -40,6 +40,7 @@
 #include "gfx/icons_generated.h"
 #include "net/net.h"
 #include "screens/common/context.h"
+#include "screens/common/download_target.h"
 #ifdef MSGA_HAVE_MESSAGES
 #include "app/screens/messages/hover_delete.h"
 #endif
@@ -369,6 +370,7 @@ int main(int argc, char **argv) {
 #ifdef MSGA_HAVE_MESSAGES
     screens::installDeleteToolbar(ctx);
 #endif
+    screens::downloadChooser() = screens::saveDownload; // the fork: no dialog
     ctx.remote = &remote;
     // The AI providers (Settings → AI assistance; the shell keeps them in step).
     llm::Service ai(pa);

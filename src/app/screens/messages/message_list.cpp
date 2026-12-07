@@ -6,6 +6,7 @@
 
 #include "app/identity.h"
 #include "app/model/jobs.h"
+#include "app/screens/common/download_target.h"
 #include "app/screens/common/downloads.h"
 #include "app/screens/common/file_dialogs.h"
 #include "app/screens/common/icon_button.h"
@@ -604,7 +605,7 @@ void MessageList::toggleSaved(Ts ts) {
 }
 
 void MessageList::downloadFile(Ts ts, const std::string &path) {
-    // "Save file" at ~/<name>, then the
+    // "Save file" at ~/<name> (the fork: Downloads, download_target.h), then the
     // original (source(): for audio, path is Slack's transcode) to it, the
     // footer's cog running from the choice until the bytes are on disk.
     const model::Message *m = message(ts);
@@ -614,7 +615,7 @@ void MessageList::downloadFile(Ts ts, const std::string &path) {
     const std::string name   = f->name.empty() ? std::string(tr("file")) : f->name;
     const std::string source = f->source();
     Context          &ctx    = _ctx; // outlives the list; the download may outlive it
-    screens::saveFile(
+    screens::downloadChooser()(
         _ctx,
         name,
         [&ctx, name, source](std::string to) {
