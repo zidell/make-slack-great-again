@@ -78,6 +78,7 @@ public:
         _path.clear();
         _loaded = _playing = _ended = false;
         _size                       = {};
+        _duration                   = 0;
         if (!_player)
             return;
         IMFPMediaPlayer *p = _player;
@@ -87,8 +88,14 @@ public:
     }
 
     bool    playing() const override { return _playing; }
-    int64_t positionMs() const override { return query(&IMFPMediaPlayer::GetPosition); }
-    int64_t durationMs() const override { return query(&IMFPMediaPlayer::GetDuration); }
+    // Played out, MFPlay goes back to 0: the position stays at the end.
+    int64_t positionMs() const override {
+        return _ended ? durationMs() : query(&IMFPMediaPlayer::GetPosition);
+    }
+    int64_t durationMs() const override {
+        const int64_t d = query(&IMFPMediaPlayer::GetDuration);
+        return d > 0 ? d : _duration;
+    }
     Size    videoSize() const override { return _size; }
     bool    paintsItself() const override { return true; }
 
@@ -157,19 +164,30 @@ public:
             break;
         }
         case MFP_EVENT_TYPE_MEDIAITEM_SET: {
-            Size size;
+            Size    size;
+            int64_t duration = 0;
             if (SUCCEEDED(h->hrEvent) && h->pMediaPlayer) {
                 SIZE native{};
                 if (SUCCEEDED(h->pMediaPlayer->GetNativeVideoSize(&native, nullptr)))
                     size = {int(native.cx), int(native.cy)};
             }
-            post(gen, [this, ok = SUCCEEDED(h->hrEvent), size] {
+            // The player says 0 until playback starts; the item knows already.
+            if (auto *e = MFP_GET_MEDIAITEM_SET_EVENT(h); SUCCEEDED(h->hrEvent) && e->pMediaItem) {
+                PROPVARIANT v;
+                PropVariantInit(&v);
+                if (SUCCEEDED(e->pMediaItem->GetDuration(MFP_POSITIONTYPE_100NS, &v)) &&
+                    v.vt == VT_UI8)
+                    duration = int64_t(v.uhVal.QuadPart / 10000);
+                PropVariantClear(&v);
+            }
+            post(gen, [this, ok = SUCCEEDED(h->hrEvent), size, duration] {
                 if (!ok) {
                     failed({Error::Unsupported, {}});
                     return;
                 }
-                _loaded = true;
-                _size   = size;
+                _loaded   = true;
+                _size     = size;
+                _duration = duration;
                 if (onLoaded)
                     onLoaded();
             });
@@ -297,6 +315,7 @@ private:
     std::atomic<int>      _generation{0};
     bool                  _loaded = false, _playing = false, _ended = false;
     bool                  _noWindow = false; // setVideoRect was given no real window
+    int64_t               _duration = 0;     // the item's, known before playback
     Size                  _size;
 };
 

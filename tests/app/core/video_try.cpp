@@ -55,8 +55,10 @@ int main(int argc, char **argv) {
             ++frames;
     });
     app->addTimer(500, true, [&] {
-        std::printf("  at %lld ms, playing %d, frames taken %d\n", (long long)p->positionMs(),
-                    int(p->playing()), frames);
+        std::printf(
+            "  at %lld / %lld ms, playing %d, frames taken %d\n", (long long)p->positionMs(),
+            (long long)p->durationMs(), int(p->playing()), frames
+        );
         std::fflush(stdout);
     });
     app->addTimer(20000, false, [&] {
