@@ -1,6 +1,6 @@
 # Some MinGW libstdc++ installations declare string's move constructor as an
 # external template without providing that symbol. Check the actual compiler
-# and library together; instantiate locally only when that pair needs it.
+# and library together; supply the missing constructor only when needed.
 if(NOT MINGW OR NOT CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
     return()
 endif()
@@ -22,12 +22,17 @@ int main(int argc, char **argv) {
 ]])
 check_cxx_source_compiles("${_msga_string_move_probe}" MSGA_MINGW_STRING_MOVE_LINKS)
 if(NOT MSGA_MINGW_STRING_MOVE_LINKS)
-    set(CMAKE_REQUIRED_DEFINITIONS -D_GLIBCXX_EXTERN_TEMPLATE=0)
-    check_cxx_source_compiles("${_msga_string_move_probe}" MSGA_MINGW_LOCAL_STRING_MOVE_LINKS)
-    if(NOT MSGA_MINGW_LOCAL_STRING_MOVE_LINKS)
-        message(FATAL_ERROR "MinGW libstdc++ cannot link string moves, including local template instantiation")
+    file(READ "${CMAKE_CURRENT_LIST_DIR}/windows_string_move.cpp" _msga_string_move_impl)
+    check_cxx_source_compiles("${_msga_string_move_impl}\n${_msga_string_move_probe}"
+        MSGA_MINGW_EXPLICIT_STRING_MOVE_LINKS)
+    if(NOT MSGA_MINGW_EXPLICIT_STRING_MOVE_LINKS)
+        message(FATAL_ERROR "MinGW libstdc++ cannot link string moves, including explicit instantiation")
     endif()
-    add_compile_definitions($<$<COMPILE_LANGUAGE:CXX>:_GLIBCXX_EXTERN_TEMPLATE=0>)
+    add_library(msga_mingw_string_move OBJECT "${CMAKE_CURRENT_LIST_DIR}/windows_string_move.cpp")
+    # An object, rather than an archive: it must be present even when the
+    # reference comes from a static library later on the link line.
+    link_libraries(msga_mingw_string_move)
+    unset(_msga_string_move_impl)
 endif()
 unset(_msga_string_move_probe)
 cmake_pop_check_state()
