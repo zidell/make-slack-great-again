@@ -44,7 +44,6 @@
 #ifdef MSGA_HAVE_MESSAGES
 #include "app/screens/messages/download_notice.h"
 #include "app/screens/messages/hover_delete.h"
-#include "app/screens/messages/video_window.h"
 #endif
 #include "screens/common/remote_images.h"
 #include "screens/shell/accounts.h"
@@ -640,8 +639,5 @@ int main(int argc, char **argv) {
         app->addTimer(std::atoi(every) * 1000, true, [&] { printStats("periodic"); });
 #endif
     app->run();
-#ifdef MSGA_HAVE_MESSAGES
-    screens::closeVideoWindow(true); // the fork's player, before what it uses goes
-#endif
     return exitCode;
 }

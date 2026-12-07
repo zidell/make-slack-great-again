@@ -2,6 +2,7 @@
 #include "app/screens/messages/click_selection.h"
 #include "app/screens/messages/media_viewer.h"
 #include "app/screens/messages/text_scaled.h"
+#include "app/screens/messages/video_stage.h"
 #include "app/screens/messages/picking_keys.h"
 
 #include "app/identity.h"
@@ -207,11 +208,16 @@ public:
             [this] { return imageRect(); }
         );
         setFocusable(true);
+        _video = VideoStage::addTo(this, ctx, f); // the fork: a video plays over its poster
     }
     void layout() override {
         const float w = width();
         _bar->setFrame({0, 0, w, kBarH});
-        const ui::RectF r = imageRect();
+        const ui::RectF r = _video ? _video->place(
+                                         {kMargin, kBarH + kMargin / 2, w - 2 * kMargin,
+                                          height() - kBarH - kMargin * 1.5f}
+                                     )
+                                   : imageRect();
         _thumb->setFrame(r);
         if (_full)
             _full->setFrame(r);
@@ -219,7 +225,7 @@ public:
     }
     void paint(gfx::Painter &p) override { p.fillRect(bounds(), ui::color(C::ViewerBackdrop)); }
     bool onEvent(ui::Event &e) override {
-        if (_zoom->viewerEvent(e))
+        if (!_video && _zoom->viewerEvent(e)) // a video doesn't zoom
             return true;
         if (e.type == ui::EventType::PointerDown) {
             // The backdrop closes it; the picture and the bar don't.
@@ -230,7 +236,7 @@ public:
         return Popup::onEvent(e); // Escape
     }
     uint8_t cursorAt(ui::PointF pos) const override {
-        const uint8_t c = _zoom->viewerCursor(pos);
+        const uint8_t c = _video ? kCursorInherit : _zoom->viewerCursor(pos);
         return c != kCursorInherit ? c : Popup::cursorAt(pos);
     }
 
@@ -277,7 +283,8 @@ private:
     model::File  _file;
     ui::View    *_bar   = nullptr;
     CachedImage *_thumb = nullptr, *_full = nullptr;
-    ImageZoom   *_zoom = nullptr;
+    ImageZoom   *_zoom  = nullptr;
+    VideoStage  *_video = nullptr; // the fork's
 };
 
 // A label's text in window coordinates, not clipped by the list: in a message

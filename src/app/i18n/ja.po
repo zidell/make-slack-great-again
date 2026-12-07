@@ -774,7 +774,7 @@ msgstr "%1 · %2による文字起こし"
 msgid "Transcript (auto-generated)"
 msgstr "文字起こし（自動生成）"
 
-#: src/app/screens/messages/audio_card.cpp src/app/screens/messages/doc_viewer.cpp src/app/screens/messages/media_viewer_cocoa.mm src/app/screens/messages/video_window.cpp
+#: src/app/screens/messages/audio_card.cpp src/app/screens/messages/doc_viewer.cpp src/app/screens/messages/media_viewer_cocoa.mm src/app/screens/messages/video_stage.cpp
 msgid "Loading…"
 msgstr "読み込み中…"
 
@@ -786,15 +786,15 @@ msgstr "AIで文字起こし"
 msgid "View transcript"
 msgstr "文字起こしを表示"
 
-#: src/app/screens/messages/audio_card.cpp src/app/screens/messages/video_window.cpp
+#: src/app/screens/messages/audio_card.cpp src/app/screens/messages/video_stage.cpp
 msgid "Pause"
 msgstr "一時停止"
 
-#: src/app/screens/messages/audio_card.cpp src/app/screens/messages/video_window.cpp
+#: src/app/screens/messages/audio_card.cpp src/app/screens/messages/video_stage.cpp
 msgid "Play"
 msgstr "再生"
 
-#: src/app/screens/messages/audio_card.cpp src/app/screens/messages/doc_viewer.cpp src/app/screens/messages/download_notice.cpp src/app/screens/messages/media_viewer_cocoa.mm src/app/screens/messages/message_list.cpp src/app/screens/messages/video_window.cpp src/app/update/updater.cpp
+#: src/app/screens/messages/audio_card.cpp src/app/screens/messages/doc_viewer.cpp src/app/screens/messages/download_notice.cpp src/app/screens/messages/media_viewer_cocoa.mm src/app/screens/messages/message_list.cpp src/app/screens/messages/video_stage.cpp src/app/update/updater.cpp
 msgid "Downloading %1"
 msgstr "%1をダウンロード中"
 
@@ -826,7 +826,7 @@ msgstr "閉じる"
 msgid "This file is too large to preview."
 msgstr "このファイルは大きすぎてプレビューできません。"
 
-#: src/app/screens/messages/doc_viewer.cpp src/app/screens/messages/media_viewer_cocoa.mm src/app/screens/messages/video_window.cpp
+#: src/app/screens/messages/doc_viewer.cpp src/app/screens/messages/media_viewer_cocoa.mm src/app/screens/messages/video_stage.cpp
 msgid "Could not read the file."
 msgstr "ファイルを読み込めませんでした。"
 
@@ -1445,23 +1445,19 @@ msgstr "Slack のスレッドを開く: %1"
 msgid "Save thread"
 msgstr "スレッドを保存"
 
-#: src/app/screens/messages/video_window.cpp
-msgid "Video"
-msgstr "動画"
-
-#: src/app/screens/messages/video_window.cpp
+#: src/app/screens/messages/video_stage.cpp
 msgid "Video playback needs ffmpeg installed"
 msgstr "動画の再生にはffmpegのインストールが必要です"
 
-#: src/app/screens/messages/video_window.cpp
+#: src/app/screens/messages/video_stage.cpp
 msgid "Video playback is unavailable"
 msgstr "動画を再生できません"
 
-#: src/app/screens/messages/video_window.cpp
+#: src/app/screens/messages/video_stage.cpp
 msgid "This video can't be played here"
 msgstr "この動画はここでは再生できません"
 
-#: src/app/screens/messages/video_window.cpp
+#: src/app/screens/messages/video_stage.cpp
 msgid "Video playback failed"
 msgstr "動画の再生に失敗しました"
 
@@ -4046,6 +4042,9 @@ msgstr "バージョンマニフェストを解析できませんでした。"
 #: src/app/update/updater.cpp
 msgid "Downloaded update is corrupt (checksum mismatch)."
 msgstr "ダウンロードした更新ファイルが破損しています（チェックサム不一致）。"
+
+#~ msgid "Video"
+#~ msgstr "動画"
 
 #~ msgid "Background color"
 #~ msgstr "背景色"
