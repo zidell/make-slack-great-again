@@ -5,7 +5,7 @@ target_link_libraries(msga_app_tests PRIVATE msga_screens_shell msga_app_fake ms
 # Headless plat, a pinned zone, and a throwaway HOME/XDG so the tests never
 # touch the user's settings or font index cache.
 set(_home "${CMAKE_CURRENT_BINARY_DIR}/test-home")
-foreach(s shell shortcuts pages shell_ui agents agent_ui links_ui channel_tint thread_resize)
+foreach(s shell shortcuts pages shell_ui agents agent_ui links_ui channel_tint thread_resize outgoing_fence)
     target_sources(msga_app_tests PRIVATE test_${s}.cpp)
 endforeach()
 msga_add_test(shell_tests COMMAND msga_app_tests test_shell TZ HOME ${_home} LABELS shell)
@@ -30,3 +30,4 @@ msga_add_test(text_size_tests COMMAND msga_app_tests test_text_size TZ HOME ${_h
 target_sources(msga_app_tests PRIVATE test_composer_focus.cpp)
 msga_add_test(composer_focus_tests COMMAND msga_app_tests test_composer_focus TZ HOME ${_home} LABELS shell)
 msga_add_test(thread_resize_tests COMMAND msga_app_tests test_thread_resize TZ HOME ${_home} LABELS shell)
+msga_add_test(outgoing_fence_tests COMMAND msga_app_tests test_outgoing_fence TZ HOME ${_home} LABELS shell)

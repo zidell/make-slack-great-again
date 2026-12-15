@@ -1,4 +1,5 @@
 #include "screens/shell/shell_dialogs.h"
+#include "screens/shell/outgoing_fence.h"
 
 #include "app/identity.h"
 #include "app/mrkdwn/mrkdwn.h"
@@ -577,7 +578,7 @@ private:
         // become the words they read as here) — after
         // the comment on its own line.
         const bool              same = to.store == &_src->store();
-        const std::string       comment(str::trim(_composer->mrkdwn()));
+        const std::string       comment(str::trim(closeOutgoingFence(_composer->mrkdwn())));
         const std::string       fwd     = !_onlyFile.empty() ? std::string()
                                           : same ? m->text
                                                  : portableMrkdwn(_src->store(), m->text);

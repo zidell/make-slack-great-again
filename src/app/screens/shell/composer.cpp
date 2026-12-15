@@ -16,6 +16,7 @@
 #include "screens/common/file_dialogs.h"
 #include "screens/shell/composer_popups.h"
 #include "screens/shell/nav_chrome.h"
+#include "screens/shell/outgoing_fence.h"
 #include "screens/shell/shell_text.h"
 #include "screens/shell/voice_strip.h"
 #include "app/mrkdwn/markdown.h"
@@ -1304,7 +1305,7 @@ bool Composer::send() {
         return onSendRequest();
     // CommonMark habits become mrkdwn, and
     // a list also travels as a rich_text block.
-    mrkdwn::Composed  composed = mrkdwn::compose(mrkdwn());
+    mrkdwn::Composed  composed = mrkdwn::compose(closeOutgoingFence(mrkdwn()));
     const std::string text(str::trim(composed.mrkdwn));
     if (_editTs) { // saving an edit (an emptied message keeps its text)
         // Files attached while editing post on their own (chat.update takes
@@ -1947,7 +1948,7 @@ void Composer::openSchedule() {
     showSchedulePopup(*w, _dropBtn->windowRect(), [this, alive](int64_t at) {
         if (alive.expired())
             return;
-        mrkdwn::Composed  composed = mrkdwn::compose(mrkdwn());
+        mrkdwn::Composed  composed = mrkdwn::compose(closeOutgoingFence(mrkdwn()));
         const std::string text(str::trim(composed.mrkdwn));
         if (text.empty() || !_files.empty())
             return;
