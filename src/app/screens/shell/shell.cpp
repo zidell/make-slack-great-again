@@ -22,6 +22,7 @@
 #include "screens/shell/context_menus.h"
 #include "screens/shell/fork_no_menubar.h"
 #include "screens/shell/header.h"
+#include "screens/shell/thread_body.h"
 #include "screens/shell/huddle_banner.h"
 #include "screens/shell/message_search.h"
 #include "screens/shell/nav_chrome.h"
@@ -541,12 +542,11 @@ public:
     bool onEvent(Event &e) override {
         switch (e.type) {
         case EventType::PointerDown:
-            _last = e.windowPos.x;
+            _grabX = e.pos.x;
             return true;
         case EventType::PointerMove:
             if (window() && window()->capture() == this) {
-                _onDrag(e.windowPos.x - _last);
-                _last = e.windowPos.x;
+                _onDrag(e.pos.x - _grabX);
             }
             return true;
         default:
@@ -556,7 +556,7 @@ public:
 
 private:
     std::function<void(float)> _onDrag;
-    float                      _last = 0;
+    float                      _grabX = 0;
 };
 
 // The right-hand thread panel: the messages screens' ThreadPanel with our
@@ -1424,12 +1424,12 @@ void Shell::buildMain(View *parent) {
     }
     _parallelBanner->setVisible(false);
 
-    auto *body = _mainPane->add<View>();
+    auto *body = _mainPane->add<ThreadBody>();
     body->style().row().flex(1);
     // The message area, with the search overlay over all of it.
     auto *areaHost = body->add<View>();
     areaHost->style().stack().flex(1);
-    areaHost->style().minW = 360;
+    areaHost->style().minW = 200;
     auto *area             = areaHost->add<View>();
     auto *stack            = area->add<View>();
     stack->style().stack().flex(1);
@@ -1466,14 +1466,13 @@ void Shell::buildMain(View *parent) {
             _composer->edit().focus();
     };
 
-    _splitter = body->add<Splitter>([this](float dx) {
-        // The splitter: the panel at least 100 px, the messages 200.
-        const float total = _thread->parent()->width();
-        _settings.threadWidth =
-            int(std::clamp(_thread->width() - dx, 100.f, std::max(100.f, total - 200)));
+    _splitter = body->add<Splitter>([this, body](float dx) {
+        _settings.threadWidth = int(body->panelWidth(_thread->width() - dx));
         _thread->style().width(float(_settings.threadWidth));
     });
     _thread   = body->add<ThreadArea>(_ctx, _avatars, _drafts);
+    body->divider = _splitter;
+    body->panel = _thread;
     for (Composer *c : {_composer, _thread->composer})
         setupComposer(*c);
     applyScheduleSend(); // the demo's backend is in place already
@@ -1909,12 +1908,8 @@ void Shell::openThread(ConvRef conv, Ts root) {
     // Its reply bar in the list says "Close thread".
     static_cast<screens::MessageList *>(_messages)->setOpenThreadRoot(root);
 #endif
-    if (!_thread->visible()) { // the saved width, clamped to what fits
-        const float total = _thread->parent()->width();
-        _thread->style().width(
-            std::clamp(float(_settings.threadWidth), 100.f, std::max(100.f, total - 200))
-        );
-    }
+    if (!_thread->visible())
+        _thread->style().width(float(_settings.threadWidth)); // ThreadBody clamps on layout
     _thread->setVisible(true);
     _splitter->setVisible(true);
     _ctx.backend.loadThread(conv, root, nullptr);
