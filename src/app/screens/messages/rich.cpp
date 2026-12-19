@@ -714,6 +714,14 @@ void openLink(Context &ctx, const std::string &url, ui::Window *w, ui::PointF at
             ctx.openUrl(url);
         return;
     }
+    { // fork: mailto: copies the address instead of opening a mail app
+        std::string addr = url.substr(7);
+        addr             = addr.substr(0, addr.find('?'));
+        ctx.app.platform().setClipboardText(addr);
+        if (w)
+            showClickToast(ctx, *w, i18n::tr("Copied"), 1400, at);
+        return;
+    }
 #if defined(__linux__)
     if (g_mailHandler < 0) {
         // The query runs a process: on a worker, then the click goes on.
