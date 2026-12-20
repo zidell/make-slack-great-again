@@ -1,5 +1,14 @@
 # msga 로컬 작업 지침
 
+## 수정 후 커밋·푸시·배포
+
+- 기능 추가와 버그 수정을 포함한 모든 변경을 검증한 뒤 **별도 요청이나 재확인 없이 즉시 자기 작업만 커밋하고 `origin/master`에 푸시해 배포까지 완료한다.** 전역의 요청 시에만 푸시하는 규칙보다 이 저장소의 절차가 우선한다.
+- 원격이 앞서 있으면 `git pull --rebase origin master` 후 다시 푸시한다. 강제 푸시는 하지 않는다.
+- 원격에 커밋이 반영됐는지 확인한다. 앱 변경 시 아래 포크 릴리스 절차를 즉시 실행한다. Mac과 Windows에서 같은 원격 커밋을 빌드해 한 태그에 게시하고 GitHub Releases의 최신 버전에서 DMG·EXE와 각각의 매니페스트를 확인한다.
+- 지침만 바꾼 경우에는 원격 반영을 확인하고 앱 릴리스는 생략한다. 배포에 실패하면 원인을 해결하고 다시 검증한다. 막힌 단계가 있으면 완료한 범위와 구분해 보고한다.
+
+## 로컬 빌드와 포크 릴리스
+
 - Windows에서는 `scripts/build.ps1`로 빌드하고 `build/msga.exe`를 실행한다. 실행 중인 앱을 정상 종료한 뒤 재빌드·재실행하고, 프로세스의 실행 경로를 확인한다.
 - 업데이트는 원본(msga.app)이 아니라 포크의 GitHub Releases(`zidell/make-slack-great-again`, latest)를 따른다(`src/app/update/fork_release.h`). 버전은 `<원본 MSGA_VERSION>.<N>`(태그 `v39.2`, 업데이터가 비교하는 수는 `39*100+2`)이고, 원본 버전이 오르면 N은 1부터 다시 센다. 업데이트 확인은 릴리스 빌드(`MSGA_UPDATES=ON`)만 한다. 로컬 빌드(`build.sh`/`build.ps1`)는 `<버전>.0`이고 확인하지 않는다(설정에는 "Update checks not available."). 게시된 빌드가 로컬 수정본을 덮어쓰지 않게 하려는 것이다. 이미 공식 배포본으로 교체됐다면 앱을 정상 종료하고 해당 실행 파일만 제거한 뒤 재빌드해 강제로 다시 링크한다.
 - 포크 릴리스: master를 push한 뒤 Mac에서 `scripts/fork-release.sh`를 실행하고, 같은 커밋을 받은 Windows에서 `scripts\fork-release.ps1`를 실행한다. 먼저 실행한 쪽이 태그와 릴리스를 만들고, 나중 쪽은 같은 릴리스에 자기 파일을 올린다. 올라가는 파일은 `msga-macos-arm64.dmg`/`.manifest`와 `msga-windows-x86_64.exe`/`.manifest`이고, 업데이터는 이 이름 그대로 받는다. Windows를 올리기 전까지는 Windows 사용자의 확인이 404로 조용히 실패한다. macOS DMG는 Developer ID로 서명만 하고 공증은 하지 않는다. 그래서 브라우저로 받은 첫 설치는 "그래도 열기"를 한 번 거쳐야 하지만, 앱이 직접 받은 업데이트에는 quarantine이 붙지 않는다.
@@ -14,7 +23,7 @@
 - 원격: `origin` = 포크(`zidell/make-slack-great-again`), `upstream` = 원본(`punarinta/make-slack-great-again`). 작업은 `master`에 커밋해 `origin`에 push한다.
 - 원본 업데이트 반영은 **우리 포크를 중심으로 선별 이식**한다. `git fetch upstream` 후 새 커밋과 실제 코드 경로를 읽고, 우리에게 없는 소규모 기능 개선이나 우리 코드에도 남아 있는 버그 수정만 `git cherry-pick` 등으로 가져온다. 원본의 버전이 높다는 이유로 전체 rebase하거나 우리 기능을 원본 방식으로 교체하지 않는다. 겹치는 기능·구조 개편·불필요한 변경은 제외하고, 가져올 것이 없으면 변경하지 않는다. 전체 upstream 재기반은 사용자가 별도로 명시했을 때만 한다. 선별한 수정은 관련 회귀 테스트와 `./scripts/build.sh --test`로 확인하고, 자기 변경을 커밋·push한 뒤 실제 실행본을 재실행한다. 번역 문자열이 바뀌었을 때만 `python3 src/tools/i18n.py update`로 테이블을 재생성한다.
 - 원본 반영 충돌을 줄이는 구조(원본을 아예 안 건드릴 수는 없으니, 건드리는 면적을 줄인다):
-  - 포크 커밋은 기능당 하나다. 기존 기능을 고치면 새 커밋을 쌓지 말고 `git commit --fixup=<그 기능 커밋>` 후 `GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash upstream/master`로 합친다(rebase 때 영역마다 충돌을 한 번만 푼다).
+  - 아직 푸시하지 않은 변경은 기능별로 묶는다. 이미 푸시한 기능은 후속 커밋으로 수정하고 공개 이력은 다시 쓰지 않는다.
   - **포크 기능은 원본 코드를 고쳐서 만들지 않고, 우리 쪽 파일에서 원본에 끼워 넣는(오버라이드) 방식으로 만든다.** 새 기능을 설계할 때 먼저 "원본을 몇 줄 건드리는가"를 기준으로 방식을 고른다.
     - 로직·데이터·UI는 새 파일(예: `screens/shell/channel_tint.*`, `sidebar_order_impl.h`)에 두고, 원본 파일에는 그 파일을 부르는 한두 줄(멤버 하나, 호출 하나, 테이블 항목 하나)만 남긴다. 새 파일은 원본 업데이트와 충돌하지 않는다.
     - 원본 동작을 바꿔야 하면 원본 함수 본문을 고치지 말고, 원본에 범용 훅(함수 포인터·콜백·빈 필드)을 하나 열고 동작은 우리 파일에서 채운다(예: 테마 토큰 덮어쓰기 `ui::setColorOverride`, 메뉴 항목 색 견본 `MenuItem::swatch`, 사이드바 이름 스타일 `Sidebar::styleName`).
