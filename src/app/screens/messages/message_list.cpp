@@ -1,5 +1,6 @@
 #include "app/screens/messages/message_list.h"
 #include "app/screens/messages/click_selection.h"
+#include "app/screens/messages/copy_image.h"
 #include "app/screens/messages/media_viewer.h"
 #include "app/screens/messages/text_scaled.h"
 #include "app/screens/messages/video_stage.h"
@@ -102,7 +103,10 @@ public:
 // Click anywhere or Escape to close.
 class ImageViewer final : public ui::Popup {
 public:
-    ImageViewer(Context &ctx, const std::string &path, int w, int h, ui::SizeF win) {
+    ImageViewer(
+        Context &ctx, MessageList *list, const std::string &path, int w, int h, ui::SizeF win
+    )
+        : _ctx(ctx), _list(list), _path(path) {
         setCard(false);
         setAnchor({0, 0, 0, 0}, Place::Over);
         style().size(win.w - 16, win.h - 16).stack().items(ui::Align::Center);
@@ -127,12 +131,30 @@ public:
         p.fillRoundRect(bounds(), 8, gfx::rgba(0x000000, 0xd8));
     }
     bool onEvent(ui::Event &e) override {
+        if (e.type == ui::EventType::PointerDown && e.button == plat::Button::Right) {
+            const ui::PointF at = mapToWindow(e.pos);
+            showCopyImageMenu(*window(), at, [this, alive = std::weak_ptr<char>(_alive), at] {
+                if (alive.expired())
+                    return;
+                model::File f;
+                f.path = _path;
+                f.name = std::string(file::baseName(_path));
+                _list->copyImage(f, copyImageToast(_ctx, *this, alive, at));
+            });
+            return true;
+        }
         if (e.type == ui::EventType::PointerDown) {
             close();
             return true;
         }
         return Popup::onEvent(e);
     }
+
+private:
+    Context              &_ctx;
+    MessageList          *_list;
+    std::string           _path;
+    std::shared_ptr<char> _alive = std::make_shared<char>(0);
 };
 
 // The file viewer: the near-opaque viewer backdrop over the whole
@@ -169,6 +191,11 @@ public:
         };
         button(gfx::Icon::Download, N_("Download"), actions)->onClick = [this] {
             _list->downloadFile(_ts, _file.path);
+        };
+        auto *copy = button(gfx::Icon::Copy, N_("Copy to clipboard"), list && f.isImage());
+        copy->onClick = [this, copy] {
+            const ui::RectF r = copy->windowRect();
+            copyPicture({r.x + r.w / 2, r.y + r.h});
         };
         button(gfx::Icon::Share2, N_("Forward"), actions && bool(ctx.forwardMessage))->onClick =
             [this] {
@@ -227,6 +254,15 @@ public:
     bool onEvent(ui::Event &e) override {
         if (!_video && _zoom->viewerEvent(e)) // a video doesn't zoom
             return true;
+        if (e.type == ui::EventType::PointerDown && e.button == plat::Button::Right &&
+            e.pos.y > kBarH && _list && _file.isImage()) {
+            const ui::PointF at = mapToWindow(e.pos);
+            showCopyImageMenu(*window(), at, [this, alive = std::weak_ptr<char>(_alive), at] {
+                if (!alive.expired())
+                    copyPicture(at);
+            });
+            return true;
+        }
         if (e.type == ui::EventType::PointerDown) {
             // The backdrop closes it; the picture and the bar don't.
             if (e.button == plat::Button::Left && e.pos.y > kBarH && !imageRect().contains(e.pos))
@@ -242,6 +278,9 @@ public:
 
 private:
     static constexpr float kBarH = 56, kMargin = 24;
+    void copyPicture(ui::PointF toastAt) {
+        _list->copyImage(_file, copyImageToast(_ctx, *this, _alive, toastAt));
+    }
     // A round button on the dark bar: 20-px onDark icon, a white wash on hover.
     class ViewerButton final : public IconButton {
     public:
@@ -285,6 +324,7 @@ private:
     CachedImage *_thumb = nullptr, *_full = nullptr;
     ImageZoom   *_zoom  = nullptr;
     VideoStage  *_video = nullptr; // the fork's
+    std::shared_ptr<char> _alive = std::make_shared<char>(0);
 };
 
 // A label's text in window coordinates, not clipped by the list: in a message
@@ -596,6 +636,10 @@ MessageList::MessageList(Context &ctx)
     };
     _fileBar->setVisible(false);
     makePickBar();
+}
+
+ui::Clickable *MessageList::addToolbarButton(gfx::Icon icon, std::string tip) {
+    return _toolbar->add<ActionButton>(icon, std::move(tip));
 }
 
 void MessageList::toggleSaved(Ts ts) {
@@ -1618,7 +1662,9 @@ void MessageList::pressButton(Ts ts, const std::string &buttonId, ui::PointF at)
 
 void MessageList::openImage(const std::string &path, int w, int h) {
     if (window())
-        window()->showPopup(std::make_unique<ImageViewer>(_ctx, path, w, h, window()->size()));
+        window()->showPopup(
+            std::make_unique<ImageViewer>(_ctx, this, path, w, h, window()->size())
+        );
 }
 
 // ── The message menu ────────────────────────────────────────────────────────
@@ -2044,7 +2090,7 @@ void MessageList::runMenuAction(Ts ts, int id, const std::string &path, ui::Poin
 // viewer already fetched it, else it is downloaded to a temporary file
 // (removed once read). The footer's cog runs from the click until the
 // clipboard is set; the disk reads happen on a worker.
-void MessageList::copyImage(const model::File &f) {
+void MessageList::copyImage(const model::File &f, std::function<void(bool ok)> done) {
     const std::string source = f.source();
     if (source.empty())
         return;
@@ -2056,27 +2102,30 @@ void MessageList::copyImage(const model::File &f) {
     plat::App        &pa   = _ctx.app.platform();
     // Reads `local` off the UI thread (deleting it when `temp`), then sets the
     // clipboard and ends the job. Never touches the list: it may be gone.
-    auto              put  = [&pa, job, mime](std::string local, bool temp, bool withUri) {
-        auto bytes = std::make_shared<std::string>();
+    auto              put  = [&pa, job, mime, done](std::string local, bool temp, bool withUri) {
+        auto items = std::make_shared<std::vector<plat::DataItem>>();
         auto ok    = std::make_shared<bool>(false);
         model::runInBackground(
             pa,
-            [bytes, ok, local, temp] {
-                *ok = file::readAll(local, bytes.get());
+            [items, ok, mime, local, temp] {
+                std::string bytes;
+                *ok = file::readAll(local, &bytes);
                 if (temp)
                     removeTempDownload(local);
+                if (*ok) // the fork: as PNG too (copy_image.h)
+                    *items = imageClipboardItems(std::move(bytes), mime);
             },
-            [&pa, job, mime, bytes, ok, local, withUri] {
+            [&pa, job, items, ok, local, withUri, done] {
                 if (*ok) {
-                    std::vector<plat::DataItem> items;
-                    items.push_back({mime, std::move(*bytes)});
                     if (withUri)
-                        items.push_back({"text/uri-list", fileUrl(local)});
-                    pa.setClipboard(std::move(items));
+                        items->push_back({"text/uri-list", fileUrl(local)});
+                    pa.setClipboard(std::move(*items));
                 } else {
                     LOG_WARN("messages", "Copy full image failed: unreadable");
                 }
                 model::jobs().end(job);
+                if (done)
+                    done(*ok);
             }
         );
     };
@@ -2093,9 +2142,11 @@ void MessageList::copyImage(const model::File &f) {
     if (temp.empty()) {
         LOG_WARN("messages", "Copy full image failed: no temporary directory");
         model::jobs().end(job);
+        if (done)
+            done(false);
         return;
     }
-    fetchFile(pa, _ctx.backend, source, temp, [put, temp, job](bool ok, const std::string &err) {
+    const auto fetched = [put, temp, job, done](bool ok, const std::string &err) {
         if (ok) {
             put(temp, true, false);
             return;
@@ -2103,7 +2154,10 @@ void MessageList::copyImage(const model::File &f) {
         LOG_WARN("messages", "Copy full image failed: %s", err.c_str());
         removeTempDownload(temp);
         model::jobs().end(job);
-    });
+        if (done)
+            done(false);
+    };
+    fetchFile(pa, _ctx.backend, source, temp, fetched);
 }
 
 // The file fetched to a temporary copy (a local one

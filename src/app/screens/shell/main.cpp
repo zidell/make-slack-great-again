@@ -44,6 +44,7 @@
 #ifdef MSGA_HAVE_MESSAGES
 #include "app/screens/messages/download_notice.h"
 #include "app/screens/messages/hover_delete.h"
+#include "app/screens/messages/hover_reply.h"
 #endif
 #include "screens/common/remote_images.h"
 #include "screens/shell/accounts.h"
@@ -370,6 +371,7 @@ int main(int argc, char **argv) {
     screens::Context ctx{*app, store, backend, imageRef, {}, {}, {}, {}, {}};
 #ifdef MSGA_HAVE_MESSAGES
     screens::installDeleteToolbar(ctx);
+    screens::installReplyToolbar(ctx);
     // The fork: Download saves straight into Downloads, with a chip at the click.
     screens::downloadChooser()  = screens::saveDownloadWithNotice;
     screens::downloadFinished() = screens::noticeDownloadFinished;

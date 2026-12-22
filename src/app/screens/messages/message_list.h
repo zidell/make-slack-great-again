@@ -129,6 +129,7 @@ public:
     // backend can take it now; not pending.
     bool                    canDelete(const model::Message &m) const;
     void                    useDeleteToolbar(const model::Message &m);
+    void                    useReplyToolbar(const model::Message &m); // hover_reply.h
 
     // Scroll so the message is visible (search hits, permalinks); `flash`
     // briefly highlights it.
@@ -230,7 +231,8 @@ public:
     // These run in the background (model::jobs(): the footer's cog lists
     // them) and outlive the list.
     void downloadFile(Ts ts, const std::string &path); // the bar's Download
-    void copyImage(const model::File &f);              // "Copy full image"
+    // "Copy full image"; `done` (the viewers') once it is on the clipboard, or not.
+    void copyImage(const model::File &f, std::function<void(bool ok)> done = {});
     void openCsvPreview(const model::File &f);         // "Preview" (the table viewer)
     void openReactionPicker(Ts ts, ui::RectF anchorWindowRect);
     void openImage(const std::string &path, int w, int h);
@@ -353,6 +355,9 @@ private:
     ui::View                  *_toolbar = nullptr;
     ui::Clickable             *_tbEmoji = nullptr, *_tbForward = nullptr, *_tbMore = nullptr;
     class ActionButton        *_tbSave = nullptr, *_tbAgent = nullptr;
+    // The fork's: hover_reply.h's button, made by its first use.
+    ui::Clickable             *addToolbarButton(gfx::Icon icon, std::string tip);
+    ui::Clickable             *_tbReply = nullptr;
     ui::View                  *_fileBar = nullptr, *_fileView = nullptr; // the hovered file
     Ts                         _fileTs = 0;
     std::string                _filePath;

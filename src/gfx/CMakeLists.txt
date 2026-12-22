@@ -18,6 +18,9 @@ add_library(msga_gfx STATIC
     icons_generated.cpp
     svg.cpp
 )
+# The fork's: PNG / BMP bytes of a Bitmap, for the clipboard.
+target_sources(msga_gfx PRIVATE png_encode.cpp)
+set_source_files_properties(png_encode.cpp PROPERTIES COMPILE_OPTIONS "-O2")
 # renderSvg() is gfx's own renderer on every OS (decided 2026-09-30): the
 # Direct2D/NSImage paths were measured and dropped — same pixels everywhere,
 # and macOS CoreSVG drew display="none"/hidden elements. 25 KB buys that.

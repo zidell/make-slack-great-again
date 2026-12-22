@@ -42,3 +42,8 @@ msga_add_test(messages_play_badge COMMAND msga_app_tests test_play_badge LABELS 
 # The fork's video playback in the file viewer (Linux and Windows).
 target_sources(msga_app_tests PRIVATE test_video_stage.cpp)
 msga_add_test(messages_video_stage COMMAND msga_app_tests test_video_stage LABELS messages)
+# The fork's "Copy to clipboard" in the picture viewers, and its PNG encoder.
+target_sources(msga_app_tests PRIVATE test_copy_image.cpp test_hover_reply.cpp)
+msga_add_test(messages_copy_image COMMAND msga_app_tests test_copy_image LABELS messages)
+# The fork's "Reply in thread" on the hover toolbar.
+msga_add_test(messages_hover_reply COMMAND msga_app_tests test_hover_reply LABELS messages)

@@ -26,8 +26,9 @@ void MessageList::useDeleteToolbar(const model::Message &m) {
         if (const auto *msg = message(ts); msg && canDelete(*msg))
             runMenuAction(ts, kDelete);
     };
-    if (_toolbar->child(2) != button)
-        _toolbar->adopt(_toolbar->remove(button), 2);
+    const int at = _toolbar->child(0) == _tbReply ? 3 : 2; // hover_reply.h puts one first
+    if (_toolbar->child(size_t(at)) != button)
+        _toolbar->adopt(_toolbar->remove(button), at);
 }
 
 } // namespace screens
