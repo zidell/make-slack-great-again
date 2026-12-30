@@ -253,6 +253,7 @@ public:
         if (_full)
             _full->setFrame(r);
         _zoom->setStage({0, kBarH, w, std::max(0.f, height() - kBarH)});
+        layoutNavigation();
     }
     void paint(gfx::Painter &p) override { p.fillRect(bounds(), ui::color(C::ViewerBackdrop)); }
     bool onEvent(ui::Event &e) override {

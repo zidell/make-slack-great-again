@@ -16,6 +16,15 @@ void key(Harness &h, plat::Key k) {
     pump(2);
 }
 
+void clickEdge(Harness &h, bool left) {
+    const auto size = h.win->size();
+    const plat::Point p{left ? 36.f : size.w - 36.f, size.h / 2};
+    h.win->handle({.type = plat::EventType::PointerMove, .pos = p});
+    h.win->handle({.type = plat::EventType::PointerDown, .pos = p});
+    h.win->handle({.type = plat::EventType::PointerUp, .pos = p});
+    pump(4);
+}
+
 ui::View *findRow(ui::View *v, size_t count, float height) {
     if (v->childCount() == count && v->child(0)->height() == height)
         return v;
@@ -25,6 +34,44 @@ ui::View *findRow(ui::View *v, size_t count, float height) {
     return nullptr;
 }
 } // namespace
+
+TEST("preview arrows follow hover and repeated clicks stop at the ends") {
+    Harness h;
+    auto &c = h.sh->composer();
+    auto paths = pictures();
+    paths.resize(3);
+    REQUIRE(c.addAttachments(paths) == 3);
+    c.attachmentStrip()->child(0)->accessibleClick();
+    pump();
+    auto *v = h.win->topPopup();
+    REQUIRE(v);
+    h.win->handle({.type = plat::EventType::PointerMove, .pos = {600, 400}});
+    pump();
+    auto *next = v->hitTest({v->width() - 36, v->height() / 2});
+    REQUIRE(next && next->accessibleClickable());
+    CHECK(next->tooltip().find("jonas.png") != std::string::npos);
+    h.win->handle({.type = plat::EventType::PointerLeave});
+    CHECK(!next->visible());
+    clickEdge(h, true);
+    REQUIRE(h.win->topPopup() == v);
+    clickEdge(h, false);
+    REQUIRE(h.win->topPopup());
+    CHECK_STR(h.win->topPopup()->accessibleName(), "jonas.png");
+    clickEdge(h, false);
+    clickEdge(h, false);
+    REQUIRE(h.win->topPopup());
+    CHECK_STR(h.win->topPopup()->accessibleName(), "lena.png");
+    clickEdge(h, true);
+    REQUIRE(h.win->topPopup());
+    CHECK_STR(h.win->topPopup()->accessibleName(), "jonas.png");
+    key(h, plat::Key::Escape);
+    c.clearAttachments();
+    REQUIRE(c.addAttachments({paths.front()}) == 1);
+    c.attachmentStrip()->child(0)->accessibleClick();
+    pump();
+    clickEdge(h, false);
+    CHECK(!h.win->topPopup());
+}
 
 TEST("draft attachment strip scrolls and previews without changing the draft") {
     Harness h;
@@ -94,6 +141,12 @@ TEST("wide message rows and preview navigation across pictures and documents") {
     list->openFileViewer(ts, paths[3]);
     REQUIRE(h.win->topPopup());
     key(h, plat::Key::Right);
+    REQUIRE(h.win->topPopup());
+    CHECK_STR(h.win->topPopup()->accessibleName(), "readme.txt");
+    clickEdge(h, true);
+    REQUIRE(h.win->topPopup());
+    CHECK_STR(h.win->topPopup()->accessibleName(), "mira.png");
+    clickEdge(h, false);
     REQUIRE(h.win->topPopup());
     CHECK_STR(h.win->topPopup()->accessibleName(), "readme.txt");
     key(h, plat::Key::Up);

@@ -17,9 +17,14 @@ public:
     bool onEvent(ui::Event &e) override;
     std::string accessibleName() const override;
 
+protected:
+    void layoutNavigation();
+
 private:
     struct Group;
     static void show(ui::Window &w, std::shared_ptr<Group> group, size_t index);
+    void step(bool previous);
+    ui::Clickable *_prev = nullptr, *_next = nullptr;
     std::shared_ptr<Group> _group;
     size_t _index = 0;
 };

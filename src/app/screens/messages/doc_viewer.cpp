@@ -187,6 +187,7 @@ public:
         const float w = std::min(kMaxPanelW, std::max(200.f, width() - 2 * kMargin));
         const float h = std::max(200.f, height() - 2 * kMargin);
         _panel->setFrame({std::round((width() - w) / 2), std::round((height() - h) / 2), w, h});
+        layoutNavigation();
     }
     void paint(gfx::Painter &p) override { p.fillRect(bounds(), ui::color(C::ViewerBackdrop)); }
     bool onEvent(ui::Event &e) override {
