@@ -97,3 +97,16 @@ TEST("text size: the conversation tabs are measured again") {
     pump();
     CHECK(tab->style().w == w);
 }
+
+TEST("text size: header icons and click targets resize together") {
+    Harness h;
+    auto &header = h.sh->header();
+    for (float scale : {1.f, 1.2f, .6f, 1.f}) {
+        app().setUserTextScale(scale);
+        pump();
+        const float glyph = scale > 1 ? 19 : scale < 1 ? 10 : 16;
+        CHECK(header.members()->child(0)->width() == glyph);
+        CHECK(header.search()->width() == glyph + 16);
+        CHECK(header.star()->height() == (scale > 1 ? 31 : scale < 1 ? 24 : 28));
+    }
+}

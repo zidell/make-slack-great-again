@@ -5,6 +5,7 @@
 #include "app/screens/messages/hover_reply.h"
 #include "app/screens/messages/message_list.h"
 #include "app/screens/messages/rows.h"
+#include "app/screens/messages/toolbar_size.h"
 #include "base/time.h"
 #include "ui/harness.h"
 
@@ -104,4 +105,22 @@ TEST("hover reply: none inside a thread") {
     REQUIRE(b != nullptr);
     CHECK(findTip(f.list, "Add reaction")->windowRect().w > 0); // the toolbar is up
     CHECK_FALSE(b->visible());
+}
+
+TEST("hover actions follow text size and fit the available width") {
+    Fixture f;
+    f.list->showConversation(f.conv);
+    for (float scale : {1.f, 2.f, .6f, 1.f}) {
+        uitest::app().setUserTextScale(scale);
+        f.win.frame(4);
+        REQUIRE(f.hover(f.ts));
+        auto *reply = findTip(f.list, "Reply in thread");
+        REQUIRE(reply);
+        const float box = scale == 2 ? 44 : scale < 1 ? 24 : 28;
+        CHECK(reply->width() == box);
+        CHECK(reply->height() == box);
+        CHECK(findTip(f.list, "Add reaction")->width() == box);
+        CHECK(actionSize().glyph == std::round(16 * scale));
+        CHECK(measureActions(*reply->parent(), 150).w <= 150);
+    }
 }

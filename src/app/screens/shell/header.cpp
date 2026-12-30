@@ -5,7 +5,7 @@
 #include "base/utf8.h"
 #include "gfx/icons_generated.h"
 #include "screens/common/user_search.h"
-#include "screens/shell/nav_chrome.h"
+#include "screens/shell/header_action.h"
 #include "screens/shell/session_dialogs.h"
 #include "screens/shell/shell_text.h"
 
@@ -24,9 +24,9 @@ namespace shell {
 // ── Header parts ────────────────────────────────────────────────────────────
 
 // The star: outlined, or Slack's solid star in icon.starred. 28 px, 15 px icon.
-class StarButton final : public GlyphButton {
+class StarButton final : public HeaderAction {
 public:
-    StarButton() : GlyphButton(Icon::Star, 28, 15, C::FormIcon) {}
+    StarButton() : HeaderAction(Icon::Star, 28, 15, C::FormIcon) {}
     void setStarred(bool on) {
         _on = on;
         setIcon(on ? Icon::StarSolid : Icon::Star);
@@ -141,6 +141,13 @@ public:
         style().row().height(28).padding(4, 0).spacing(4).items(Align::Center).noShrink();
         add<IconView>(Icon::Users, 16, C::FormIcon);
         count = add<Label>("", Font::Caption, C::TextMuted);
+        styleChanged();
+    }
+    void styleChanged() override {
+        const auto size = screens::actionSize();
+        style().height(size.box);
+        child(0)->style().size(size.glyph, size.glyph);
+        update();
     }
     Label *count;
 };
@@ -331,7 +338,7 @@ ConvHeader::ConvHeader(screens::Context &ctx, Avatars &avatars) : _ctx(ctx), _av
     members->onClick = [this, members] { openMembers(members->windowRect()); };
     _members         = members;
     _count           = members->count;
-    auto *huddle     = actions->add<GlyphButton>(
+    auto *huddle     = actions->add<HeaderAction>(
         Icon::Headphones, 28, 16, C::FormIcon, tr("Opens the huddle in Slack for web")
     );
     huddle->style().margins(0, 0, 2, 0);
@@ -347,7 +354,7 @@ ConvHeader::ConvHeader(screens::Context &ctx, Avatars &avatars) : _ctx(ctx), _av
             _ctx.backend.setStarred(_conv, !_ctx.store().conversation(_conv).starred);
     };
     auto *search =
-        actions->add<GlyphButton>(Icon::Search, 32, 16, C::FormIcon, tr("Search messages"));
+        actions->add<HeaderAction>(Icon::Search, 32, 16, C::FormIcon, tr("Search messages"));
     search->onClick = [this] {
         if (onSearch)
             onSearch();

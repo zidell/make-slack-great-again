@@ -15,6 +15,12 @@ public:
 
     void      setIcon(gfx::Icon icon); // repaints
     gfx::Icon icon() const { return _icon; }
+    void setGlyphSize(float px) {
+        if (_glyph == px)
+            return;
+        _glyph = px;
+        update();
+    }
     void      setInk(ui::C ink); // repaints
     ui::C     ink() const { return _ink; }
 

@@ -3,6 +3,7 @@
 #include "app/screens/messages/copy_image.h"
 #include "app/screens/messages/media_viewer.h"
 #include "app/screens/messages/text_scaled.h"
+#include "app/screens/messages/toolbar_size.h"
 #include "app/screens/messages/video_stage.h"
 #include "app/screens/messages/picking_keys.h"
 
@@ -552,7 +553,7 @@ public:
     bool tooltipImmediate() const override { return true; }
     void paint(gfx::Painter &p) override {
         if (hovered())
-            p.fillRoundRect({1, 1, 26, 26}, 5, ui::color(C::RowHover));
+            p.fillRoundRect({1, 1, width() - 2, height() - 2}, 5, ui::color(C::RowHover));
         paintIcon(p);
     }
 };
@@ -720,12 +721,12 @@ void MessageList::placeFileBar() {
         _fileBar->setVisible(false);
         return;
     }
-    // cardTop = file top − 20 (straddling it); right edge on the file's
-    // last pixel column.
-    const ui::SizeF  sz = _fileBar->measure(ui::kInf, ui::kInf);
+    // Straddle the top edge of the file.
+    const ui::SizeF  sz = measureActions(*_fileBar, width());
     const ui::RectF  r  = _fileView->windowRect();
     const ui::PointF o  = mapFromWindow({r.x, r.y});
-    _fileBar->setFrame({std::floor(o.x + r.w - 1 - sz.w), std::floor(o.y - 20), sz.w, sz.h});
+    const float x = std::max(0.f, std::floor(o.x + r.w - 1 - sz.w));
+    _fileBar->setFrame({x, std::max(0.f, std::floor(o.y - sz.h / 2)), sz.w, sz.h});
     _fileBar->setVisible(true);
 }
 
@@ -1401,12 +1402,13 @@ void MessageList::placeToolbar() {
     _tbAgent->setTooltip(link.linked ? tr("Open agent thread") : tr("Ask agent"));
     if (_ctx.styleMessageToolbar)
         _ctx.styleMessageToolbar(*this, *m);
-    const ui::SizeF  sz = _toolbar->measure(ui::kInf, ui::kInf);
+    const ui::SizeF  sz = measureActions(*_toolbar, width() - 12);
     const ui::RectF  rr = _toolbarRow->windowRect();
     const ui::PointF o  = mapFromWindow({rr.x, rr.y});
     // cardTop = message top − cardH/2 (straddling the row's top edge),
-    // 12 px from the right; clipped at the viewport's top.
-    _toolbar->setFrame({std::floor(width() - 12 - sz.w), std::floor(o.y - sz.h / 2), sz.w, sz.h});
+    // Keep the entire card visible on the first row.
+    const float y = std::max(0.f, std::floor(o.y - sz.h / 2));
+    _toolbar->setFrame({std::floor(width() - 12 - sz.w), y, sz.w, sz.h});
     _toolbar->setVisible(o.y < height() - _typingH);
 }
 

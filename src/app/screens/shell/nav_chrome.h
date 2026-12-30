@@ -39,6 +39,10 @@ private:
 class GlyphButton : public ui::Clickable {
 public:
     GlyphButton(gfx::Icon icon, float box, float iconPx, ui::C tint, std::string tooltip = {});
+    void setGlyphSize(float px) {
+        _px = px;
+        update();
+    }
     void        setIcon(gfx::Icon icon);
     void        setTint(ui::C tint);
     ui::C       tint() const { return _tint; }
