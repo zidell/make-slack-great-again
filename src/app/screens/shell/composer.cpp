@@ -13,6 +13,7 @@
 #include "base/time.h"
 #include "base/utf8.h"
 #include "gfx/icons_generated.h"
+#include "screens/common/attachment_drop.h"
 #include "screens/common/file_dialogs.h"
 #include "screens/shell/composer_popups.h"
 #include "screens/shell/nav_chrome.h"
@@ -1690,7 +1691,7 @@ bool Composer::onEvent(Event &e) {
     case EventType::Drop: {
         _dropHover = false;
         refreshLook();
-        const auto paths = screens::droppedFiles(e.raw);
+        const auto paths = screens::droppedAttachments(e.raw);
         if (paths.empty())
             return false;
         addAttachments(paths);

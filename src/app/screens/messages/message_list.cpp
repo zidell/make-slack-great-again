@@ -11,6 +11,7 @@
 #include "app/model/jobs.h"
 #include "app/screens/common/download_target.h"
 #include "app/screens/common/downloads.h"
+#include "app/screens/common/attachment_drop.h"
 #include "app/screens/common/file_dialogs.h"
 #include "app/screens/common/icon_button.h"
 #include "app/screens/common/loading_indicator.h"
@@ -1528,7 +1529,7 @@ bool MessageList::onEvent(ui::Event &e) {
     case ui::EventType::DropLeave:
         return true;
     case ui::EventType::Drop: {
-        auto paths = droppedFiles(e.raw);
+        auto paths = droppedAttachments(e.raw);
         if (paths.empty() || !_ctx.attachFiles)
             return false;
         _ctx.attachFiles(std::move(paths), threadMode());

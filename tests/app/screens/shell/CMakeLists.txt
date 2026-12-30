@@ -30,4 +30,6 @@ msga_add_test(text_size_tests COMMAND msga_app_tests test_text_size TZ HOME ${_h
 target_sources(msga_app_tests PRIVATE test_composer_focus.cpp)
 msga_add_test(composer_focus_tests COMMAND msga_app_tests test_composer_focus TZ HOME ${_home} LABELS shell)
 msga_add_test(thread_resize_tests COMMAND msga_app_tests test_thread_resize TZ HOME ${_home} LABELS shell)
+target_sources(msga_app_tests PRIVATE test_attachment_drop.cpp)
+msga_add_test(attachment_drop_tests COMMAND msga_app_tests test_attachment_drop TZ HOME ${_home} LABELS shell)
 msga_add_test(outgoing_fence_tests COMMAND msga_app_tests test_outgoing_fence TZ HOME ${_home} LABELS shell)
