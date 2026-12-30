@@ -1,4 +1,6 @@
 #include "app/screens/messages/message_list.h"
+#include "app/screens/messages/attachment_viewer.h"
+#include "app/screens/messages/doc_viewer.h"
 #include "app/screens/messages/click_selection.h"
 #include "app/screens/messages/copy_image.h"
 #include "app/screens/messages/media_viewer.h"
@@ -163,7 +165,7 @@ private:
 // window, a 56-px bar with the file's name (1.05×, onDark) and round 36-px
 // icon buttons, the picture centred below it, scaled to fit, never up.
 // A still picture zooms (ImageZoom: its events and cursor go there first).
-class FileViewer final : public ui::Popup {
+class FileViewer final : public AttachmentViewer {
 public:
     FileViewer(Context &ctx, MessageList *list, Ts ts, const model::File &f)
         : _ctx(ctx), _list(list), _ts(ts), _file(f) {
@@ -222,7 +224,7 @@ public:
         button(gfx::Icon::X, N_("Close"), true)->onClick = [this] { close(); };
         // The thumbnail at once, the original over it once it is in (an
         // image's; a PDF shows its rendered page only).
-        const std::string &shown                         = f.isImage() ? f.path : f.thumb;
+        const std::string &shown = f.isImage() || !list ? f.path : f.thumb;
         _thumb = add<CachedImage>(ctx.images, shown, ImageCache::Shape::Square);
         _thumb->setPlaceholder(C::None);
         _thumb->setLoadingText(tr("Loading image\xE2\x80\xA6"), C::OnDarkDim);
@@ -271,7 +273,7 @@ public:
                 close();
             return true;
         }
-        return Popup::onEvent(e); // Escape
+        return AttachmentViewer::onEvent(e); // Escape and gallery navigation
     }
     uint8_t cursorAt(ui::PointF pos) const override {
         const uint8_t c = _video ? kCursorInherit : _zoom->viewerCursor(pos);
@@ -2682,7 +2684,10 @@ void MessageList::openFileViewer(Ts ts, const std::string &path) {
     if (const model::File *f = fileAt(message(ts), path); f && window()) {
         if (showMediaViewer(_ctx, *f))
             return;
-        showFileViewer(_ctx, *window(), this, ts, *f);
+        if (f->hasPreview() || isDocFile(*f))
+            AttachmentViewer::open(_ctx, *window(), this, ts, message(ts)->files(), path);
+        else
+            showFileViewer(_ctx, *window(), this, ts, *f);
     }
 }
 
@@ -2782,9 +2787,9 @@ void MessageList::openHtmlFile(const model::File &f) {
     );
 }
 
-ui::Popup *
+AttachmentViewer *
 showFileViewer(Context &ctx, ui::Window &w, MessageList *list, Ts ts, const model::File &f) {
-    return w.showPopup(std::make_unique<FileViewer>(ctx, list, ts, f));
+    return static_cast<FileViewer *>(w.showPopup(std::make_unique<FileViewer>(ctx, list, ts, f)));
 }
 
 } // namespace screens

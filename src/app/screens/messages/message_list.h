@@ -65,7 +65,8 @@ void showLinkMenu(Context &ctx, ui::Window &w, ui::PointF at, const std::string 
 // page) on the viewer backdrop under a bar with the name and Download,
 // Forward, Open in browser, More actions and Close; Escape or a click on the
 // backdrop closes it. `list` gets the actions (null: Close only).
-ui::Popup *
+class AttachmentViewer;
+AttachmentViewer *
 showFileViewer(Context &ctx, ui::Window &w, MessageList *list, Ts ts, const model::File &f);
 
 class MessageList : public ui::View {

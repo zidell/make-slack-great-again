@@ -33,6 +33,7 @@ struct DocPart {
 };
 std::vector<DocPart> splitMarkdownDoc(std::string_view text);
 
-ui::Popup *showDocViewer(Context &ctx, ui::Window &w, const model::File &f);
+class AttachmentViewer;
+AttachmentViewer *showDocViewer(Context &ctx, ui::Window &w, const model::File &f);
 
 } // namespace screens

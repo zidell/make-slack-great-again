@@ -1,4 +1,5 @@
 #include "app/screens/messages/doc_viewer.h"
+#include "app/screens/messages/attachment_viewer.h"
 
 #include "app/claude/render.h"
 #include "app/model/jobs.h"
@@ -92,7 +93,7 @@ private:
     }
 };
 
-class DocViewer final : public ui::Popup {
+class DocViewer final : public AttachmentViewer {
 public:
     DocViewer(Context &ctx, const model::File &f) : _ctx(ctx), _file(f) {
         setCard(false);
@@ -198,7 +199,7 @@ public:
             Popup::close();
             return true;
         }
-        return Popup::onEvent(e);
+        return AttachmentViewer::onEvent(e);
     }
 
 private:
@@ -248,7 +249,7 @@ std::vector<DocPart> splitMarkdownDoc(std::string_view text) {
     return parts;
 }
 
-ui::Popup *showDocViewer(Context &ctx, ui::Window &w, const model::File &f) {
+AttachmentViewer *showDocViewer(Context &ctx, ui::Window &w, const model::File &f) {
     auto                v      = std::make_unique<DocViewer>(ctx, f);
     DocViewer          *raw    = v.get();
     std::weak_ptr<char> alive  = raw->alive();

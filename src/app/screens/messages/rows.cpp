@@ -9,6 +9,7 @@
 #include "app/screens/common/tag_badge.h"
 #include "app/screens/messages/audio_card.h"
 #include "app/screens/messages/attachment_fields.h"
+#include "app/screens/messages/attachment_rows.h"
 #include "app/screens/messages/doc_viewer.h"
 #include "app/screens/messages/media_viewer.h"
 #include "app/screens/messages/media_preview.h"
@@ -158,27 +159,20 @@ private:
     bool         _tile = false;
 };
 
-// A picture shown inline (a canvas is a card).
-bool isInlinePreview(const model::File &f) {
-    return hasFilePreview(f) && !(f.isCanvas() && !f.id.empty());
-}
-
-// The multi-image gallery (2+ previews): equal
-// cover-cropped tiles 180 px high in rows of up to three (two for four
-// pictures), 8 px apart, at most 520 wide; each row fills the width (a short
-// last row's tiles get wider). No file names. The children are the tiles.
+// Cover-cropped tiles. Use the available width before starting another row.
 class Gallery final : public ui::View {
 public:
     static constexpr float kTileH = 180, kGap = 8, kMaxW = 520;
 
     ui::SizeF measureContent(float aw, float) override {
         const int n    = int(childCount());
-        const int rows = (n + columns(n) - 1) / std::max(1, columns(n));
-        return {regionW(aw), rows * kTileH + std::max(0, rows - 1) * kGap};
+        const int cols = columns(n, aw);
+        const int rows = (n + cols - 1) / cols;
+        return {regionW(aw, cols), rows * kTileH + std::max(0, rows - 1) * kGap};
     }
     void layout() override {
-        const int   n = int(childCount()), cols = columns(n);
-        const float w = regionW(width());
+        const int   n = int(childCount()), cols = columns(n, width());
+        const float w = width();
         float       y = 0;
         for (int i = 0; i < n;) {
             const int rowCount = std::min(cols, n - i);
@@ -195,9 +189,17 @@ public:
     }
 
 private:
-    // Columns: 2 side by side, 4 as 2×2, else up to three.
-    static int   columns(int n) { return n == 4 ? 2 : std::min(n, 3); }
-    static float regionW(float aw) { return aw > 0 ? std::min(aw, kMaxW) : kMaxW; }
+    static int columns(int n, float aw) {
+        const float fit = (aw + kGap) / (kTileH + kGap);
+        if (fit >= 4)
+            return int(std::min(float(n), fit));
+        return n == 4 ? 2 : std::min(n, 3);
+    }
+    static float regionW(float aw, int cols) {
+        if (cols >= 4)
+            return cols * (kTileH + kGap) - kGap;
+        return aw > 0 ? std::min(aw, kMaxW) : kMaxW;
+    }
 };
 
 // A file card: click opens the file; hovering shows the file bar.
@@ -1308,19 +1310,11 @@ void MessageRow::buildContent(ui::View *col, const model::Message &m, bool root)
         buildBody(ctx, body, m.text, o, this);
     }
     buildButtons(col, m, 0);
-    // The pictures first (one with its name, 2+ as a gallery), then
-    // the other files.
-    std::vector<const model::File *> previews;
-    for (const model::File &f : m.files())
-        if (isInlinePreview(f))
-            previews.push_back(&f);
-    if (previews.size() >= 2)
-        buildGallery(col, previews, root ? m.ts : 0);
-    else if (previews.size() == 1)
-        buildFile(col, *previews[0], root ? m.ts : 0);
-    for (const model::File &f : m.files())
-        if (!isInlinePreview(f))
-            buildFile(col, f, root ? m.ts : 0);
+    attachmentRows(
+        col, m.files(),
+        [&](ui::View *row, const model::File &f) { buildFile(row, f, root ? m.ts : 0); },
+        [&](const auto &group) { buildGallery(col, group, root ? m.ts : 0); }
+    );
     for (size_t i = 0; i < m.attachments().size(); ++i)
         if (!_list.attachmentHidden(m, i))
             buildAttachment(col, m, i, root);
@@ -1525,10 +1519,12 @@ void MessageRow::buildFile(ui::View *col, const model::File &f, Ts ts) {
     const model::File file = f;
     // A chip click: an HTML file renders in the browser (fetched to a
     // local copy), anything else opens its Slack page (else the file).
-    chip->onClick          = [this, file] {
+    chip->onClick          = [this, file, ts] {
         if (showMediaViewer(_list.ctx(), file))
             return;
-        if (isDocFile(file) && _list.window())
+        if (isDocFile(file) && ts)
+            _list.openFileViewer(ts, file.path);
+        else if (isDocFile(file) && _list.window())
             showDocViewer(_list.ctx(), *_list.window(), file); // read in place
         else if (file.isHtml() && !file.path.empty())
             _list.openHtmlFile(file);

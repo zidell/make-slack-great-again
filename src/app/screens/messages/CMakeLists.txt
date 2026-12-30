@@ -17,7 +17,7 @@ add_library(msga_screens_messages STATIC
 )
 # The fork's: .md / .txt files read in place (doc_viewer.h), Markdown rendered
 # as Claude Code's answers are.
-target_sources(msga_screens_messages PRIVATE doc_viewer.cpp)
+target_sources(msga_screens_messages PRIVATE doc_viewer.cpp attachment_viewer.cpp)
 target_sources(msga_screens_messages PRIVATE picking_confirmation.cpp)
 target_sources(msga_screens_messages PRIVATE hover_delete.cpp)
 target_sources(msga_screens_messages PRIVATE hover_reply.cpp)

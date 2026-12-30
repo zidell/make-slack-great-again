@@ -16,6 +16,7 @@
 #include "screens/common/attachment_drop.h"
 #include "screens/common/file_dialogs.h"
 #include "screens/shell/composer_popups.h"
+#include "screens/shell/attachment_strip.h"
 #include "screens/shell/nav_chrome.h"
 #include "screens/shell/outgoing_fence.h"
 #include "screens/shell/shell_text.h"
@@ -23,6 +24,7 @@
 #include "app/mrkdwn/markdown.h"
 
 #ifdef MSGA_HAVE_MESSAGES
+#include "app/screens/messages/attachment_viewer.h"
 #include "app/screens/messages/emoji_picker.h"
 #include "app/screens/messages/image_cache.h"
 #endif
@@ -550,7 +552,7 @@ Composer::Composer(screens::Context &ctx, DraftStash &drafts) : _ctx(ctx), _draf
     _editBar->setVisible(false);
 
     // ── Attachments ─────────────────────────────────────────────────────────
-    _chips = box->add<View>();
+    _chips = box->add<AttachmentStrip>(kChipW, kChipGap);
     _chips->style().height(kChipH + 14).noShrink();
     _chips->setClipChildren(true);
     _chipRow = _chips->add<View>();
@@ -1630,7 +1632,19 @@ void Composer::rebuildChips() {
     for (size_t i = 0; i < _files.size(); ++i) {
         const std::string &path  = _files[i];
         const ChipInfo    &info  = _chipInfo[i];
-        auto              *chip  = _chipRow->add<View>();
+        View *chip = nullptr;
+#ifdef MSGA_HAVE_MESSAGES
+        if (screens::AttachmentViewer::canPreviewDraft(path)) {
+            auto *button = _chipRow->add<Clickable>();
+            button->onClick = [this, path] {
+                if (window())
+                    screens::AttachmentViewer::openDraft(_ctx, *window(), _files, path);
+            };
+            chip = button;
+        }
+#endif
+        if (!chip)
+            chip = _chipRow->add<View>();
         const bool         image = looksLikeImage(path);
         chip->style().size(kChipW, kChipH).stack().noShrink();
         chip->setBorder(C::ChipBorder);
